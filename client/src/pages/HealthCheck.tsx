@@ -1,19 +1,90 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { AlertCircle, ArrowRight, RefreshCw, ShieldAlert, TrendingUp } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-
-const allocationData = [
-  { name: 'Equity', value: 55, color: 'var(--chart-1)' },
-  { name: 'Fixed Income', value: 25, color: 'var(--chart-2)' },
-  { name: 'Alternatives', value: 10, color: 'var(--chart-3)' },
-  { name: 'Cash', value: 10, color: 'var(--muted)' },
-];
+import { api } from '@/lib/api';
+import type { Portfolio, Holding, Insight } from '@shared/schema';
 
 export default function HealthCheck() {
+  const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
+  const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [insights, setInsights] = useState<Insight[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const clientId = 1; // Eleanor Sterling
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [portfolioData, insightsData] = await Promise.all([
+          api.getPortfolioByClientId(clientId),
+          api.getInsightsByClientId(clientId),
+        ]);
+        
+        setPortfolio(portfolioData);
+        setInsights(insightsData);
+
+        if (portfolioData) {
+          const holdingsData = await api.getHoldingsByPortfolioId(portfolioData.id);
+          setHoldings(holdingsData);
+        }
+      } catch (error) {
+        console.error('Failed to fetch data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // Calculate allocation data from holdings
+  const allocationData = React.useMemo(() => {
+    const assetClasses = holdings.reduce((acc, holding) => {
+      const assetClass = holding.assetClass;
+      if (!acc[assetClass]) {
+        acc[assetClass] = 0;
+      }
+      acc[assetClass] += Number(holding.percentage);
+      return acc;
+    }, {} as Record<string, number>);
+
+    const colorMap: Record<string, string> = {
+      'Equity': 'var(--chart-1)',
+      'Fixed Income': 'var(--chart-2)',
+      'Alternatives': 'var(--chart-3)',
+      'Cash': 'var(--muted)',
+    };
+
+    return Object.entries(assetClasses).map(([name, value]) => ({
+      name,
+      value: Math.round(value * 10) / 10,
+      color: colorMap[name] || 'var(--chart-4)',
+    }));
+  }, [holdings]);
+
+  // Get critical insights for the right panel
+  const criticalInsights = insights.filter(i => i.priority === 'critical');
+  const warningInsights = insights.filter(i => i.priority === 'high');
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!portfolio) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <p className="text-muted-foreground">No portfolio data available</p>
+      </div>
+    );
+  }
   return (
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
@@ -35,23 +106,65 @@ export default function HealthCheck() {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-5 gap-4">
-        {[
-          { label: 'Total AUM', value: '$4.24M', sub: '+3.2% YTD', positive: true },
-          { label: 'Sharpe Ratio', value: '1.2', sub: 'Top Decile', positive: true },
-          { label: 'Alpha', value: '-0.4%', sub: 'vs Benchmark', positive: false },
-          { label: 'Risk Score', value: '65', sub: 'Target: 60', color: 'text-amber-600' },
-          { label: 'Max Drawdown', value: '-12.4%', sub: 'High Risk', color: 'text-red-600' },
-        ].map((kpi, i) => (
-          <Card key={i} className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow">
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{kpi.label}</p>
-              <div className={`text-2xl font-serif font-bold mt-1 ${kpi.color || 'text-primary'}`}>{kpi.value}</div>
-              <div className={`text-xs mt-1 font-medium ${kpi.positive ? 'text-green-600' : kpi.positive === false ? 'text-red-600' : 'text-muted-foreground'}`}>
-                {kpi.sub}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-aum">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total AUM</p>
+            <div className="text-2xl font-serif font-bold mt-1 text-primary">
+              ${(Number(portfolio.totalValue) / 1000000).toFixed(2)}M
+            </div>
+            <div className={`text-xs mt-1 font-medium ${Number(portfolio.ytdReturn) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              {portfolio.ytdReturn ? `${Number(portfolio.ytdReturn) > 0 ? '+' : ''}${Number(portfolio.ytdReturn).toFixed(1)}% YTD` : 'N/A'}
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-sharpe">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Sharpe Ratio</p>
+            <div className="text-2xl font-serif font-bold mt-1 text-primary">
+              {portfolio.sharpeRatio ? Number(portfolio.sharpeRatio).toFixed(1) : 'N/A'}
+            </div>
+            <div className="text-xs mt-1 font-medium text-green-600">
+              {Number(portfolio.sharpeRatio) > 1 ? 'Top Decile' : 'Above Average'}
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-alpha">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Alpha</p>
+            <div className={`text-2xl font-serif font-bold mt-1 ${Number(portfolio.alpha) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              {portfolio.alpha ? `${Number(portfolio.alpha) > 0 ? '+' : ''}${Number(portfolio.alpha).toFixed(1)}%` : 'N/A'}
+            </div>
+            <div className={`text-xs mt-1 font-medium ${Number(portfolio.alpha) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+              vs Benchmark
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-volatility">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Volatility</p>
+            <div className="text-2xl font-serif font-bold mt-1 text-amber-600">
+              {portfolio.volatility ? `${Number(portfolio.volatility).toFixed(1)}%` : 'N/A'}
+            </div>
+            <div className="text-xs mt-1 font-medium text-muted-foreground">
+              Annualized
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-drawdown">
+          <CardContent className="p-4">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Max Drawdown</p>
+            <div className="text-2xl font-serif font-bold mt-1 text-red-600">
+              {portfolio.maxDrawdown ? `${Number(portfolio.maxDrawdown).toFixed(1)}%` : 'N/A'}
+            </div>
+            <div className="text-xs mt-1 font-medium text-red-600">
+              {Math.abs(Number(portfolio.maxDrawdown)) > 15 ? 'High Risk' : 'Moderate'}
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid grid-cols-12 gap-8">
@@ -91,27 +204,31 @@ export default function HealthCheck() {
               <div className="space-y-4 pt-2">
                 <div className="grid grid-cols-4 text-xs font-medium text-muted-foreground border-b pb-2">
                   <span className="col-span-2">Asset Class</span>
+                  <span>Current</span>
                   <span>MAST Target</span>
-                  <span>Drift</span>
                 </div>
-                {[
-                  { name: 'Equity', target: 60, current: 55, drift: -5, status: 'warning' },
-                  { name: 'Fixed Income', target: 30, current: 25, drift: -5, status: 'warning' },
-                  { name: 'Alternatives', target: 5, current: 10, drift: +5, status: 'good' },
-                  { name: 'Cash', target: 5, current: 20, drift: +15, status: 'critical' },
-                ].map((row, i) => (
-                  <div key={i} className="grid grid-cols-4 items-center text-sm">
-                    <div className="col-span-2 flex items-center gap-2">
-                      <div className={`size-2 rounded-full ${row.status === 'critical' ? 'bg-red-500' : row.status === 'warning' ? 'bg-amber-500' : 'bg-green-500'}`} />
-                      {row.name}
+                {allocationData.map((row, i) => {
+                  const targets: Record<string, number> = {
+                    'Equity': 60,
+                    'Fixed Income': 30,
+                    'Alternatives': 5,
+                    'Cash': 5,
+                  };
+                  const target = targets[row.name] || 0;
+                  const drift = row.value - target;
+                  const status = Math.abs(drift) > 10 ? 'critical' : Math.abs(drift) > 5 ? 'warning' : 'good';
+                  
+                  return (
+                    <div key={i} className="grid grid-cols-4 items-center text-sm" data-testid={`drift-${row.name.toLowerCase().replace(' ', '-')}`}>
+                      <div className="col-span-2 flex items-center gap-2">
+                        <div className={`size-2 rounded-full ${status === 'critical' ? 'bg-red-500' : status === 'warning' ? 'bg-amber-500' : 'bg-green-500'}`} />
+                        {row.name}
+                      </div>
+                      <div className="text-foreground font-medium">{row.value.toFixed(1)}%</div>
+                      <div className="text-muted-foreground">{target}%</div>
                     </div>
-                    <div className="text-muted-foreground">{row.target}%</div>
-                    <div className={`font-medium ${row.status === 'critical' ? 'text-red-600' : row.status === 'warning' ? 'text-amber-600' : 'text-green-600'}`}>
-                      {row.drift > 0 ? '+' : ''}{row.drift}%
-                      {Math.abs(row.drift) > 10 && <span className="ml-2 text-[10px] bg-red-100 text-red-600 px-1 rounded">ALERT</span>}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -174,48 +291,83 @@ export default function HealthCheck() {
             <h3 className="font-medium text-sm uppercase tracking-wide text-sidebar-primary">Bionic Insights</h3>
           </div>
 
-          <Card className="border-l-4 border-l-red-500 shadow-md relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
-              <AlertCircle className="size-24 text-red-500" />
-            </div>
-            <CardHeader className="pb-2">
-              <Badge variant="destructive" className="w-fit mb-2">Drift {'>'} 10%</Badge>
-              <CardTitle className="text-lg font-serif">Excess Cash Drag</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Cash position is <strong className="text-foreground">15% above MAST target</strong>.
-              </p>
-              <div className="bg-red-50 p-3 rounded-md border border-red-100">
-                <p className="text-xs font-medium text-red-800 mb-1">Impact Analysis</p>
-                <div className="flex justify-between text-sm text-red-900">
-                  <span>Return Drag</span>
-                  <span className="font-bold">-1.2%</span>
+          {criticalInsights.length > 0 ? (
+            criticalInsights.map((insight) => (
+              <Card key={insight.id} className="border-l-4 border-l-red-500 shadow-md relative overflow-hidden group" data-testid={`insight-${insight.id}`}>
+                <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity">
+                  <AlertCircle className="size-24 text-red-500" />
                 </div>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button className="w-full bg-red-600 hover:bg-red-700 text-white">Rebalance Cash</Button>
-            </CardFooter>
-          </Card>
+                <CardHeader className="pb-2">
+                  <Badge variant="destructive" className="w-fit mb-2">{insight.type}</Badge>
+                  <CardTitle className="text-lg font-serif">{insight.title}</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-muted-foreground">{insight.description}</p>
+                  {insight.impact && (
+                    <div className="bg-red-50 p-3 rounded-md border border-red-100">
+                      <p className="text-xs font-medium text-red-800 mb-1">Impact Analysis</p>
+                      <div className="text-sm text-red-900">{insight.impact}</div>
+                    </div>
+                  )}
+                  {insight.confidence && (
+                    <div className="text-xs text-muted-foreground">
+                      Confidence: {insight.confidence}%
+                    </div>
+                  )}
+                </CardContent>
+                {insight.actionable && (
+                  <CardFooter>
+                    <Button className="w-full bg-red-600 hover:bg-red-700 text-white" data-testid={`button-action-${insight.id}`}>
+                      Take Action
+                    </Button>
+                  </CardFooter>
+                )}
+              </Card>
+            ))
+          ) : null}
 
-          <Card className="border-l-4 border-l-amber-500 shadow-md">
-            <CardHeader className="pb-2">
-              <div className="flex justify-between items-start">
-                <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">MAST Deviation</Badge>
-                <span className="text-xs font-mono text-muted-foreground">Confidence: 94%</span>
-              </div>
-              <CardTitle className="text-lg font-serif mt-2">Risk Profile Drift</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Drifted to <span className="underline decoration-dotted">Conservative</span>. Client target is <span className="font-medium text-foreground">Growth</span>.
-              </p>
-            </CardContent>
-            <CardFooter>
-               <Button variant="outline" className="w-full">Schedule Review Call</Button>
-            </CardFooter>
-          </Card>
+          {warningInsights.slice(0, 2).map((insight) => (
+            <Card key={insight.id} className="border-l-4 border-l-amber-500 shadow-md" data-testid={`insight-${insight.id}`}>
+              <CardHeader className="pb-2">
+                <div className="flex justify-between items-start">
+                  <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+                    {insight.type}
+                  </Badge>
+                  {insight.confidence && (
+                    <span className="text-xs font-mono text-muted-foreground">
+                      Confidence: {insight.confidence}%
+                    </span>
+                  )}
+                </div>
+                <CardTitle className="text-lg font-serif mt-2">{insight.title}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">{insight.description}</p>
+                {insight.impact && (
+                  <div className="text-xs text-amber-800 bg-amber-50 p-2 rounded">
+                    {insight.impact}
+                  </div>
+                )}
+              </CardContent>
+              {insight.actionable && (
+                <CardFooter>
+                  <Button variant="outline" className="w-full" data-testid={`button-action-${insight.id}`}>
+                    Review Details
+                  </Button>
+                </CardFooter>
+              )}
+            </Card>
+          ))}
+
+          {insights.length === 0 && (
+            <Card className="border-l-4 border-l-green-500 shadow-md">
+              <CardContent className="p-6 text-center">
+                <p className="text-sm text-muted-foreground">
+                  No critical insights at this time. Portfolio is performing well.
+                </p>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>
