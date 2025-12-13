@@ -1,58 +1,45 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Phone, Mail, Calendar, Zap, TrendingUp, AlertOctagon, Ban, MousePointerClick } from 'lucide-react';
+import { api } from '@/lib/api';
 
-const nbaData = [
-  {
-    client: "Eleanor Sterling",
-    aum: "$4.2M",
-    action: "Churn Risk Alert",
-    reason: "Large withdrawal (>10% AUM) detected yesterday.",
-    uplift: "Save AUM",
-    score: 92,
-    urgency: "Critical",
-    initials: "ES",
-    icon: AlertOctagon
-  },
-  {
-    client: "Marcus Chen",
-    aum: "$12.5M",
-    action: "Upsell Opportunity",
-    reason: "High page view count on 'Private Credit' fact sheet.",
-    uplift: "+$500k New Money",
-    score: 78,
-    urgency: "High",
-    initials: "MC",
-    icon: MousePointerClick
-  },
-  {
-    client: "Sarah Jenkins",
-    aum: "$2.1M",
-    action: "Deposit Stopped",
-    reason: "Recurring monthly deposit failed/stopped.",
-    uplift: "Retain Flow",
-    score: 65,
-    urgency: "Medium",
-    initials: "SJ",
-    icon: Ban
-  },
-  {
-    client: "Dr. Aris Thorne",
-    aum: "$8.8M",
-    action: "Portfolio Drift",
-    reason: "Equity weight drifted >10% from MAST target.",
-    uplift: "Rebalance",
-    score: 45,
-    urgency: "Low",
-    initials: "AT",
-    icon: TrendingUp
-  }
-];
+const iconMap = {
+  withdrawal: AlertOctagon,
+  engagement: MousePointerClick,
+  deposit_stop: Ban,
+  drift: TrendingUp,
+};
 
 export default function NBA() {
+  const { data: actions, isLoading } = useQuery({
+    queryKey: ['actions'],
+    queryFn: api.getActions,
+  });
+
+  const { data: clients } = useQuery({
+    queryKey: ['clients'],
+    queryFn: api.getClients,
+  });
+
+  const actionsWithClients = actions?.map(action => {
+    const client = clients?.find(c => c.id === action.clientId);
+    return {
+      ...action,
+      client,
+      icon: iconMap[action.trigger as keyof typeof iconMap] || TrendingUp
+    };
+  }).sort((a, b) => b.urgencyScore - a.urgencyScore) || [];
+
+  const selectedAction = actionsWithClients[0];
+
+  if (isLoading) {
+    return <div className="p-8 text-center">Loading...</div>;
+  }
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div>
@@ -64,14 +51,14 @@ export default function NBA() {
         
         {/* List */}
         <div className="col-span-8 space-y-3">
-          {nbaData.map((item, i) => (
-            <Card key={i} className={`cursor-pointer transition-all hover:shadow-md hover:border-sidebar-primary/50 group ${i === 0 ? 'ring-2 ring-sidebar-primary ring-offset-2' : ''}`}>
+          {actionsWithClients.map((item, i) => (
+            <Card key={item.id} className={`cursor-pointer transition-all hover:shadow-md hover:border-sidebar-primary/50 group ${i === 0 ? 'ring-2 ring-sidebar-primary ring-offset-2' : ''}`}>
               <CardContent className="p-4 flex items-center gap-4">
                 <div className="flex-shrink-0 relative">
                    <Avatar className="size-12 border">
-                     <AvatarFallback className="bg-slate-100 text-slate-700 font-serif">{item.initials}</AvatarFallback>
+                     <AvatarFallback className="bg-slate-100 text-slate-700 font-serif">{item.client?.initials}</AvatarFallback>
                    </Avatar>
-                   {item.urgency === 'Critical' && (
+                   {item.urgency === 'critical' && (
                      <span className="absolute -top-1 -right-1 flex h-4 w-4">
                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
                        <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 border-2 border-white"></span>
@@ -81,14 +68,14 @@ export default function NBA() {
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between mb-1">
-                    <h3 className="font-bold text-primary truncate">{item.client}</h3>
+                    <h3 className="font-bold text-primary truncate">{item.client?.name}</h3>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-sidebar-primary bg-sidebar-primary/10 px-1.5 py-0.5 rounded">Score: {item.score}</span>
-                      <span className="text-sm text-muted-foreground font-mono">{item.aum}</span>
+                      <span className="text-xs font-bold text-sidebar-primary bg-sidebar-primary/10 px-1.5 py-0.5 rounded">Score: {item.urgencyScore}</span>
+                      <span className="text-sm text-muted-foreground font-mono">${(Number(item.client?.aum) / 1000000).toFixed(1)}M</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant={item.urgency === 'Critical' ? 'destructive' : item.urgency === 'High' ? 'default' : 'secondary'} className="text-[10px] h-5 px-1.5 gap-1">
+                    <Badge variant={item.urgency === 'critical' ? 'destructive' : item.urgency === 'high' ? 'default' : 'secondary'} className="text-[10px] h-5 px-1.5 gap-1">
                       <item.icon className="size-3" />
                       {item.action}
                     </Badge>
@@ -106,48 +93,50 @@ export default function NBA() {
         </div>
 
         {/* Detail Panel for Selected Item */}
-        <div className="col-span-4">
-          <Card className="h-full border-t-4 border-t-sidebar-primary bg-slate-50/50">
-            <CardHeader>
-              <div className="flex items-center gap-2 text-sidebar-primary text-sm font-bold uppercase tracking-wide mb-2">
-                <Zap className="size-4 fill-current" /> Bionic Insight
-              </div>
-              <CardTitle className="font-serif text-xl">Churn Risk Alert</CardTitle>
-              <CardDescription>for Eleanor Sterling</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              
-              <div className="space-y-2">
-                <h4 className="text-sm font-medium">Suggested Script (Opening/Rationale/Close)</h4>
-                <div className="p-4 bg-white rounded-md border border-slate-200 text-sm text-slate-700 relative space-y-3">
-                  <p><span className="font-bold text-primary block text-xs uppercase mb-1">Opening</span>"Hi Eleanor, I noticed a significant withdrawal yesterday and wanted to check if everything is okay with your liquidity needs?"</p>
-                  <p><span className="font-bold text-primary block text-xs uppercase mb-1">Rationale</span>"If this is for a planned expense, we might have more tax-efficient ways to fund it than selling these specific holdings."</p>
-                  <p><span className="font-bold text-primary block text-xs uppercase mb-1">Close</span>"Can we spare 5 minutes to review your cash flow strategy?"</p>
+        {selectedAction && (
+          <div className="col-span-4">
+            <Card className="h-full border-t-4 border-t-sidebar-primary bg-slate-50/50">
+              <CardHeader>
+                <div className="flex items-center gap-2 text-sidebar-primary text-sm font-bold uppercase tracking-wide mb-2">
+                  <Zap className="size-4 fill-current" /> Bionic Insight
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <h4 className="text-sm font-medium">Best Channel & Time</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button variant="outline" className="justify-start gap-2 bg-white hover:bg-slate-50 border-green-200 text-green-700">
-                    <Phone className="size-4" /> Call Now
-                  </Button>
-                  <Button variant="outline" className="justify-start gap-2 bg-white hover:bg-slate-50 opacity-50">
-                    <Mail className="size-4" /> Email
-                  </Button>
+                <CardTitle className="font-serif text-xl">{selectedAction.action}</CardTitle>
+                <CardDescription>for {selectedAction.client?.name}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium">Suggested Script (Opening/Rationale/Close)</h4>
+                  <div className="p-4 bg-white rounded-md border border-slate-200 text-sm text-slate-700 relative space-y-3">
+                    <p><span className="font-bold text-primary block text-xs uppercase mb-1">Opening</span>"{(selectedAction.script as any)?.opening || 'Contact the client to discuss this matter.'}"</p>
+                    <p><span className="font-bold text-primary block text-xs uppercase mb-1">Rationale</span>"{(selectedAction.script as any)?.rationale || 'Review the situation and provide guidance.'}"</p>
+                    <p><span className="font-bold text-primary block text-xs uppercase mb-1">Close</span>"{(selectedAction.script as any)?.close || 'Schedule a follow-up meeting.'}"</p>
+                  </div>
                 </div>
-                <p className="text-xs text-muted-foreground">AI Prediction: High probability of answer. Client is active on mobile app currently.</p>
-              </div>
 
-              <div className="pt-4 border-t">
-                 <Button className="w-full gap-2 bg-sidebar-primary hover:bg-sidebar-primary/90 text-white shadow-md">
-                   <Calendar className="size-4" /> Schedule Review
-                 </Button>
-              </div>
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium">Best Channel & Time</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button variant="outline" className="justify-start gap-2 bg-white hover:bg-slate-50 border-green-200 text-green-700">
+                      <Phone className="size-4" /> Call Now
+                    </Button>
+                    <Button variant="outline" className="justify-start gap-2 bg-white hover:bg-slate-50 opacity-50">
+                      <Mail className="size-4" /> Email
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">AI Prediction: High probability of answer. Client is active on mobile app currently.</p>
+                </div>
 
-            </CardContent>
-          </Card>
-        </div>
+                <div className="pt-4 border-t">
+                   <Button className="w-full gap-2 bg-sidebar-primary hover:bg-sidebar-primary/90 text-white shadow-md">
+                     <Calendar className="size-4" /> Schedule Review
+                   </Button>
+                </div>
+
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
       </div>
     </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'wouter';
 import { 
   LayoutDashboard, 
@@ -19,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { api } from '@/lib/api';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -34,21 +36,38 @@ export default function AppShell({ children }: AppShellProps) {
     { name: 'NBA Queue', icon: ListTodo, href: '/nba' },
   ];
 
+  const { data: clients } = useQuery({
+    queryKey: ['clients'],
+    queryFn: api.getClients,
+  });
+
+  const { data: portfolio } = useQuery({
+    queryKey: ['portfolio', clients?.[0]?.id],
+    queryFn: () => api.getPortfolioByClientId(clients![0].id),
+    enabled: !!clients?.[0],
+  });
+
+  const { data: holdings } = useQuery({
+    queryKey: ['holdings', portfolio?.id],
+    queryFn: () => api.getHoldingsByPortfolioId(portfolio!.id),
+    enabled: !!portfolio,
+  });
+
+  const client = clients?.[0];
+  
+  if (!client) {
+    return <div className="flex h-screen items-center justify-center">Loading...</div>;
+  }
+
   const clientContext = {
-    name: 'Eleanor Sterling',
-    age: 64,
-    aum: '$4.2M',
-    riskProfile: 'Balanced Growth (Tier 3)',
-    horizon: '15+ Years (Legacy)',
-    holdings: [
-      { name: 'Vanguard Total Stock', pct: 35 },
-      { name: 'BlackRock Global Alloc', pct: 20 },
-      { name: 'IShares Core Bond', pct: 15 },
-      { name: 'Alt/Private Equity', pct: 10 },
-      { name: 'Cash', pct: 20 },
-    ],
-    lastInteraction: 'Phone Call (2 weeks ago)',
-    openActions: 2
+    name: client.name,
+    age: client.age,
+    aum: `$${(Number(client.aum) / 1000000).toFixed(1)}M`,
+    riskProfile: client.riskProfile,
+    horizon: client.timeHorizon,
+    holdings: holdings?.map(h => ({ name: h.name, pct: Number(h.percentage) })) || [],
+    lastInteraction: client.lastInteraction || 'No recent interaction',
+    openActions: client.openActions || 0
   };
 
   return (
