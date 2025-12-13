@@ -9,6 +9,7 @@ import HealthCheck from "@/pages/HealthCheck";
 import PortfolioBuilder from "@/pages/PortfolioBuilder";
 import PreMeeting from "@/pages/PreMeeting";
 import NBA from "@/pages/NBA";
+import FinancialPlan from "@/pages/FinancialPlan";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
         <Route path="/builder" component={PortfolioBuilder} />
         <Route path="/meeting" component={PreMeeting} />
         <Route path="/nba" component={NBA} />
+        <Route path="/plan" component={FinancialPlan} />
         <Route component={NotFound} />
       </Switch>
     </AppShell>

@@ -1,13 +1,14 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertClientSchema, insertPortfolioSchema, insertHoldingSchema, insertInsightSchema, insertActionSchema, insertMastModelSchema } from "@shared/schema";
+import { FinancialEngine } from "../shared/financial-engine";
+import { insertClientSchema, insertPortfolioSchema, insertHoldingSchema, insertInsightSchema, insertActionSchema, insertMastModelSchema, insertGoalSchema, insertPensionProfileSchema, insertPeraAccountSchema, insertRiskProfileSchema } from "../shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  
+
   // Clients
   app.get("/api/clients", async (req, res) => {
     try {
@@ -59,6 +60,19 @@ export async function registerRoutes(
     try {
       const clientId = parseInt(req.params.clientId);
       const portfolio = await storage.getPortfolioByClientId(clientId);
+      if (!portfolio) {
+        return res.status(404).json({ error: "Portfolio not found" });
+      }
+      res.json(portfolio);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch portfolio" });
+    }
+  });
+
+  app.get("/api/portfolios/goal/:goalId", async (req, res) => {
+    try {
+      const goalId = parseInt(req.params.goalId);
+      const portfolio = await storage.getPortfoliosByGoalId(goalId);
       if (!portfolio) {
         return res.status(404).json({ error: "Portfolio not found" });
       }
@@ -206,6 +220,148 @@ export async function registerRoutes(
       res.status(201).json(model);
     } catch (error) {
       res.status(400).json({ error: "Invalid model data" });
+    }
+  });
+
+  // Transactions
+  app.get("/api/transactions/client/:clientId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const transactions = await storage.getTransactionsByClientId(clientId);
+      res.json(transactions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch transactions" });
+    }
+  });
+
+  // Goals
+  app.get("/api/goals/client/:clientId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const goals = await storage.getGoalsByClientId(clientId);
+      res.json(goals);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch goals" });
+    }
+  });
+
+  app.get("/api/goals/:id/analysis", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const goal = await storage.getGoal(id);
+      if (!goal) return res.status(404).json({ error: "Goal not found" });
+
+      const models = await storage.getMastModels();
+      const recommendedModel = FinancialEngine.recommendStrategy(goal, models);
+
+      const requiredMonthlyContribution = FinancialEngine.calculateMonthlyTopUp(
+        Number(goal.targetAmount),
+        Number(goal.currentAmount),
+        new Date(goal.targetDate)
+      );
+
+      res.json({
+        goal,
+        analysis: {
+          requiredMonthlyContribution,
+          projectedValueAtTerm: Number(goal.targetAmount), // Simplified for now
+          isOnTrack: requiredMonthlyContribution <= 0,
+          gap: Math.max(0, Number(goal.targetAmount) - Number(goal.currentAmount)),
+          recommendedModel
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to analyze goal" });
+    }
+  });
+
+  app.post("/api/goals", async (req, res) => {
+    try {
+      const validatedData = insertGoalSchema.parse(req.body);
+
+      // Auto-assign recommended strategy on creation
+      if (!validatedData.recommendedModelId) {
+        // We need a dummy Goal object to pass to recommendStrategy, but it relies on date parsing
+        // For MVP, we'll skip DB fetch and just calculate if possible, or do it client-side.
+        // Better approach: Let's do it here if we fetched models.
+        const models = await storage.getMastModels();
+        const dummyGoal: any = { ...validatedData, targetDate: validatedData.targetDate };
+        const recommendedModel = FinancialEngine.recommendStrategy(dummyGoal, models);
+        if (recommendedModel) {
+          validatedData.recommendedModelId = recommendedModel.id;
+        }
+      }
+
+      const goal = await storage.createGoal(validatedData);
+      res.status(201).json(goal);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid goal data" });
+    }
+  });
+
+  // Pension
+  app.get("/api/pension/client/:clientId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const profile = await storage.getPensionProfileByClientId(clientId);
+      res.json(profile || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch pension profile" });
+    }
+  });
+
+  app.post("/api/pension", async (req, res) => {
+    try {
+      const validatedData = insertPensionProfileSchema.parse(req.body);
+      const profile = await storage.createPensionProfile(validatedData);
+      res.status(201).json(profile);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid pension data" });
+    }
+  });
+
+  // PERA
+  app.get("/api/pera/client/:clientId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const account = await storage.getPeraAccountByClientId(clientId);
+      res.json(account || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch PERA account" });
+    }
+  });
+
+  app.post("/api/pera", async (req, res) => {
+    try {
+      const validatedData = insertPeraAccountSchema.parse(req.body);
+      const account = await storage.createPeraAccount(validatedData);
+      res.status(201).json(account);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid PERA data" });
+    }
+  });
+
+  // Risk Profiles
+  app.get("/api/risk-profiles/client/:clientId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const profile = await storage.getRiskProfileByClientId(clientId);
+      if (!profile) {
+        return res.status(404).json({ error: "Risk profile not found" });
+      }
+      res.json(profile);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch risk profile" });
+    }
+  });
+
+  app.post("/api/risk-profiles", async (req, res) => {
+    try {
+      const validatedData = insertRiskProfileSchema.parse(req.body);
+      const profile = await storage.createRiskProfile(validatedData);
+      res.status(201).json(profile);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid risk profile data" });
     }
   });
 

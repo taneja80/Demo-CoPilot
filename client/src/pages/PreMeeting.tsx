@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -6,44 +7,49 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Download, Mail, Presentation, FileText, Sparkles, MessageSquare, Mic, PlayCircle } from 'lucide-react';
+import { Download, Mail, Presentation, FileText, Sparkles, MessageSquare, Mic, PlayCircle, History, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Transaction } from '@shared/schema';
 
 export default function PreMeeting() {
   const [roleplayMode, setRoleplayMode] = useState(false);
+
+  const { data: transactions } = useQuery<Transaction[]>({
+    queryKey: ['/api/transactions/client/1'],
+  });
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-serif font-bold text-primary">Pre-Meeting Prep</h1>
-          <p className="text-muted-foreground mt-1">AI-generated briefing and pitch materials.</p>
+          <h1 className="text-3xl font-serif font-bold text-primary">Client Briefing</h1>
+          <p className="text-muted-foreground mt-1">Briefing checklist & pitch generation for upcoming engagement</p>
         </div>
         <div className="flex gap-2">
-           <Button 
-            variant={roleplayMode ? "secondary" : "outline"} 
+          <Button
+            variant={roleplayMode ? "secondary" : "outline"}
             onClick={() => setRoleplayMode(!roleplayMode)}
             className="gap-2 border-primary/20"
-           >
-             <Mic className="size-4" /> {roleplayMode ? 'Exit Roleplay' : 'Practice Pitch'}
-           </Button>
-           <Button variant="outline" className="gap-2"><Mail className="size-4"/> Email Brief</Button>
-           <Button className="gap-2 bg-primary"><Presentation className="size-4"/> Export Deck</Button>
+          >
+            <Mic className="size-4" /> {roleplayMode ? 'Exit Roleplay' : 'Practice Pitch'}
+          </Button>
+          <Button variant="outline" className="gap-2"><Mail className="size-4" /> Email Brief</Button>
+          <Button className="gap-2 bg-primary"><Presentation className="size-4" /> Export Deck</Button>
         </div>
       </div>
 
       {roleplayMode ? (
         <div className="grid grid-cols-2 gap-8 h-[calc(100vh-12rem)] animate-in zoom-in-95 duration-300">
           <Card className="bg-sidebar text-sidebar-foreground border-none flex flex-col justify-center items-center text-center p-12 space-y-6">
-             <div className="size-24 rounded-full bg-sidebar-primary/20 flex items-center justify-center animate-pulse">
-               <Mic className="size-10 text-sidebar-primary" />
-             </div>
-             <div>
-               <h2 className="text-2xl font-serif font-bold mb-2">Listening...</h2>
-               <p className="text-sidebar-foreground/60 max-w-md mx-auto">Read the script aloud. AI will critique your tone, pace, and coverage of key compliance points.</p>
-             </div>
-             <Button size="lg" className="bg-red-500 hover:bg-red-600 text-white rounded-full h-16 w-16 p-0">
-               <div className="size-6 bg-white rounded-sm" />
-             </Button>
+            <div className="size-24 rounded-full bg-sidebar-primary/20 flex items-center justify-center animate-pulse">
+              <Mic className="size-10 text-sidebar-primary" />
+            </div>
+            <div>
+              <h2 className="text-2xl font-serif font-bold mb-2">Listening...</h2>
+              <p className="text-sidebar-foreground/60 max-w-md mx-auto">Read the script aloud. AI will critique your tone, pace, and coverage of key compliance points.</p>
+            </div>
+            <Button size="lg" className="bg-red-500 hover:bg-red-600 text-white rounded-full h-16 w-16 p-0">
+              <div className="size-6 bg-white rounded-sm" />
+            </Button>
           </Card>
           <Card className="flex flex-col">
             <CardHeader>
@@ -56,7 +62,7 @@ export default function PreMeeting() {
         </div>
       ) : (
         <div className="grid grid-cols-12 gap-8">
-          
+
           {/* Left: Auto-generated Briefing */}
           <div className="col-span-7 space-y-6">
             <Card className="bg-gradient-to-br from-white to-slate-50">
@@ -72,16 +78,54 @@ export default function PreMeeting() {
                   <h3 className="font-medium text-sm text-primary">Portfolio Changes</h3>
                   <p className="text-sm text-muted-foreground">Since last review (Oct 12), portfolio value increased by <span className="text-green-600 font-medium">+$142k</span> driven by Tech sector rally. Cash weight has drifted high.</p>
                 </div>
-                
+
                 <div className="p-4 bg-white rounded-lg border border-slate-100 shadow-sm space-y-1">
                   <h3 className="font-medium text-sm text-primary">Missed Opportunities</h3>
                   <p className="text-sm text-muted-foreground">Client did not participate in the Private Credit capital call sent last month. <span className="text-amber-600 cursor-pointer underline decoration-dotted">Review reasons?</span></p>
                 </div>
 
                 <div className="p-4 bg-white rounded-lg border border-slate-100 shadow-sm space-y-1">
-                   <h3 className="font-medium text-sm text-primary">Life Signals</h3>
-                   <p className="text-sm text-muted-foreground">Client's daughter turns 18 next month. <span className="font-medium text-sidebar-primary">Opportunity: Discuss custodial accounts or education trust.</span></p>
+                  <h3 className="font-medium text-sm text-primary">Life Signals</h3>
+                  <p className="text-sm text-muted-foreground">Client's daughter turns 18 next month. <span className="font-medium text-sidebar-primary">Opportunity: Discuss custodial accounts or education trust.</span></p>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3 border-b bg-muted/20">
+                <CardTitle className="font-serif text-lg flex items-center gap-2">
+                  <History className="size-4 text-muted-foreground" />
+                  Recent Transactions
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {transactions && transactions.length > 0 ? (
+                  <div className="divide-y">
+                    {transactions.map((tx) => (
+                      <div key={tx.id} className="flex items-center justify-between p-4 hover:bg-muted/10 transition-colors">
+                        <div className="flex items-center gap-3">
+                          <div className={`p-2 rounded-full ${tx.type === 'buy' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                            {tx.type === 'buy' ? <ArrowDownRight className="size-4" /> : <ArrowUpRight className="size-4" />}
+                          </div>
+                          <div>
+                            <p className="font-medium text-sm text-primary">{tx.fundName}</p>
+                            <p className="text-xs text-muted-foreground">{new Date(tx.date).toLocaleDateString()} • {tx.type.toUpperCase()}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className={`block font-bold text-sm ${tx.type === 'buy' ? 'text-green-600' : 'text-red-600'}`}>
+                            {tx.type === 'buy' ? '+' : '-'}₱{parseFloat(tx.amount).toLocaleString()}
+                          </span>
+                          <Badge variant="outline" className="text-[10px] h-5">{tx.status}</Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="p-8 text-center text-muted-foreground text-sm">
+                    No recent transactions found.
+                  </div>
+                )}
               </CardContent>
             </Card>
 
@@ -90,18 +134,18 @@ export default function PreMeeting() {
                 <CardTitle className="font-serif text-lg">Suggested Talking Points</CardTitle>
               </CardHeader>
               <CardContent>
-                 <div className="space-y-2">
-                   {[
-                     "Review cash drag performance impact (approx. 1.2% opportunity cost).",
-                     "Discuss 'Legacy' horizon and interest in intergenerational wealth transfer.",
-                     "Reconfirm risk tolerance given recent market volatility."
-                   ].map((point, i) => (
-                     <div key={i} className="flex items-start gap-2 p-2 hover:bg-muted/50 rounded transition-colors cursor-pointer">
-                       <Checkbox id={`pt-${i}`} className="mt-1" />
-                       <label htmlFor={`pt-${i}`} className="text-sm leading-snug cursor-pointer select-none">{point}</label>
-                     </div>
-                   ))}
-                 </div>
+                <div className="space-y-2">
+                  {[
+                    "Review cash drag performance impact (approx. 1.2% opportunity cost).",
+                    "Discuss 'Legacy' horizon and interest in intergenerational wealth transfer.",
+                    "Reconfirm risk tolerance given recent market volatility."
+                  ].map((point, i) => (
+                    <div key={i} className="flex items-start gap-2 p-2 hover:bg-muted/50 rounded transition-colors cursor-pointer">
+                      <Checkbox id={`pt-${i}`} className="mt-1" />
+                      <label htmlFor={`pt-${i}`} className="text-sm leading-snug cursor-pointer select-none">{point}</label>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -116,27 +160,27 @@ export default function PreMeeting() {
                 </div>
               </CardHeader>
               <CardContent className="flex-1 overflow-y-auto p-0">
-                 <div className="divide-y">
-                   {[
-                     { title: '1. Opening', content: '"Eleanor, looking at the last quarter, we’ve seen great growth in Tech, but it has left us overexposed there and sitting on too much cash."' },
-                     { title: '2. Rationale (The "Why")', content: '"To protect your gains and generate consistent income, I recommend reallocating that excess cash into our MAST Stable Income model. This reduces concentration risk."' },
-                     { title: '3. Closing', content: '"If you agree with this defensive positioning, I can execute the trade today. Shall we proceed?"' },
-                   ].map((slide, i) => (
-                     <div key={i} className="p-4 hover:bg-muted/20 group">
-                       <div className="flex justify-between mb-2">
-                         <span className="font-bold text-xs uppercase tracking-wide text-primary">{slide.title}</span>
-                         <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100"><PlayCircle className="size-3" /></Button>
-                       </div>
-                       <p className="text-sm text-foreground/80 italic font-serif leading-relaxed">{slide.content}</p>
-                     </div>
-                   ))}
-                 </div>
+                <div className="divide-y">
+                  {[
+                    { title: '1. Opening', content: '"Eleanor, looking at the last quarter, we’ve seen great growth in Tech, but it has left us overexposed there and sitting on too much cash."' },
+                    { title: '2. Rationale (The "Why")', content: '"To protect your gains and generate consistent income, I recommend reallocating that excess cash into our MAST Stable Income model. This reduces concentration risk."' },
+                    { title: '3. Closing', content: '"If you agree with this defensive positioning, I can execute the trade today. Shall we proceed?"' },
+                  ].map((slide, i) => (
+                    <div key={i} className="p-4 hover:bg-muted/20 group">
+                      <div className="flex justify-between mb-2">
+                        <span className="font-bold text-xs uppercase tracking-wide text-primary">{slide.title}</span>
+                        <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100"><PlayCircle className="size-3" /></Button>
+                      </div>
+                      <p className="text-sm text-foreground/80 italic font-serif leading-relaxed">{slide.content}</p>
+                    </div>
+                  ))}
+                </div>
               </CardContent>
               <div className="p-4 border-t bg-muted/10">
-                 <div className="bg-amber-50 border border-amber-100 p-2 rounded text-[10px] text-amber-800 flex gap-2 items-center">
-                   <div className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
-                   Compliance Guardrail: "PDIC Disclaimer included. Past performance is not indicative of future returns."
-                 </div>
+                <div className="bg-amber-50 border border-amber-100 p-2 rounded text-[10px] text-amber-800 flex gap-2 items-center">
+                  <div className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  Compliance Guardrail: "PDIC Disclaimer included. Past performance is not indicative of future returns."
+                </div>
               </div>
             </Card>
           </div>

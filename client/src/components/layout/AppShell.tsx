@@ -1,25 +1,24 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'wouter';
-import { 
-  LayoutDashboard, 
-  PieChart, 
-  Briefcase, 
-  Calendar, 
-  ListTodo, 
-  Search, 
-  Bell, 
-  User, 
-  TrendingUp, 
+import {
+  LayoutDashboard,
+  PieChart,
+  Calendar,
+  ListTodo,
+  Search,
+  Bell,
+  TrendingUp,
   AlertCircle,
   Clock,
-  ChevronRight
+  PiggyBank
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
 
 interface AppShellProps {
@@ -27,13 +26,17 @@ interface AppShellProps {
 }
 
 export default function AppShell({ children }: AppShellProps) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const searchParams = new URLSearchParams(window.location.search);
+  const mode = searchParams.get('mode');
+  const clientIdParam = searchParams.get('clientId');
 
   const navigation = [
     { name: 'Health Check', icon: LayoutDashboard, href: '/' },
     { name: 'Portfolio Builder', icon: PieChart, href: '/builder' },
-    { name: 'Pre-Meeting', icon: Calendar, href: '/meeting' },
-    { name: 'NBA Queue', icon: ListTodo, href: '/nba' },
+    { name: 'Client Briefing', icon: Calendar, href: '/meeting' },
+    { name: 'Financial Plan', icon: PiggyBank, href: '/plan' },
+    { name: 'Next Best Action', icon: ListTodo, href: '/nba' },
   ];
 
   const { data: clients } = useQuery({
@@ -41,10 +44,44 @@ export default function AppShell({ children }: AppShellProps) {
     queryFn: api.getClients,
   });
 
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+
+  // Initialize selection from URL param or default to first client
+  useEffect(() => {
+    if (clients && clients.length > 0) {
+      if (clientIdParam) {
+        setSelectedClientId(clientIdParam);
+      } else if (!selectedClientId) {
+        // Default to first client if none selected
+        const defaultId = clients[0].id.toString();
+        setSelectedClientId(defaultId);
+        // Silent update or push? Let's just set internal state for now.
+        // Actually best to sync URL if missing.
+      }
+    }
+  }, [clients, clientIdParam]);
+
+  const handleClientChange = (value: string) => {
+    setSelectedClientId(value);
+
+    // Preserve existing params except clientId
+    const newParams = new URLSearchParams(window.location.search);
+    newParams.set('clientId', value);
+    // If we're changing client, we probably want to exit "new" mode if active? 
+    // Or maybe not. Let's assume switching client INTENDS to view that client.
+    if (mode === 'new') {
+      newParams.delete('mode'); // Exit new client mode
+    }
+
+    setLocation(`${location}?${newParams.toString()}`);
+  };
+
+  const activeClient = clients?.find(c => c.id.toString() === selectedClientId);
+
   const { data: portfolio } = useQuery({
-    queryKey: ['portfolio', clients?.[0]?.id],
-    queryFn: () => api.getPortfolioByClientId(clients![0].id),
-    enabled: !!clients?.[0],
+    queryKey: ['portfolio', activeClient?.id],
+    queryFn: () => api.getPortfolioByClientId(activeClient!.id),
+    enabled: !!activeClient,
   });
 
   const { data: holdings } = useQuery({
@@ -53,22 +90,17 @@ export default function AppShell({ children }: AppShellProps) {
     enabled: !!portfolio,
   });
 
-  const client = clients?.[0];
-  
-  if (!client) {
-    return <div className="flex h-screen items-center justify-center">Loading...</div>;
-  }
-
-  const clientContext = {
-    name: client.name,
-    age: client.age,
-    aum: `$${(Number(client.aum) / 1000000).toFixed(1)}M`,
-    riskProfile: client.riskProfile,
-    horizon: client.timeHorizon,
+  const clientContext = activeClient ? {
+    name: activeClient.name,
+    age: activeClient.age,
+    aum: `$${(Number(activeClient.aum) / 1000000).toFixed(1)}M`,
+    riskProfile: activeClient.riskProfile,
+    horizon: activeClient.timeHorizon,
     holdings: holdings?.map(h => ({ name: h.name, pct: Number(h.percentage) })) || [],
-    lastInteraction: client.lastInteraction || 'No recent interaction',
-    openActions: client.openActions || 0
-  };
+    lastInteraction: activeClient.lastInteraction || 'No recent interaction',
+    openActions: activeClient.openActions || 0,
+    initials: activeClient.initials || 'CX'
+  } : null;
 
   return (
     <div className="flex h-screen w-full bg-background overflow-hidden">
@@ -90,12 +122,12 @@ export default function AppShell({ children }: AppShellProps) {
           {navigation.map((item) => {
             const isActive = location === item.href;
             return (
-              <Link key={item.name} href={item.href}>
-                <div 
+              <Link key={item.name} href={`${item.href}${window.location.search}`}>
+                <div
                   className={`
                     flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium cursor-pointer transition-colors
-                    ${isActive 
-                      ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' 
+                    ${isActive
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
                       : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
                     }
                   `}
@@ -115,7 +147,7 @@ export default function AppShell({ children }: AppShellProps) {
               <AvatarFallback>JD</AvatarFallback>
             </Avatar>
             <div className="flex flex-col">
-              <span className="text-sm font-medium">James Dalton</span>
+              <span className="text-sm font-medium">Juan dela Cruz</span>
               <span className="text-xs text-sidebar-foreground/60">Senior Partner</span>
             </div>
           </div>
@@ -126,14 +158,24 @@ export default function AppShell({ children }: AppShellProps) {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header */}
         <header className="h-16 border-b border-border bg-card flex items-center justify-between px-6 sticky top-0 z-10">
-          <div className="w-96 relative">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search clients, accounts, or ask AI..." 
-              className="pl-9 bg-muted/30 border-none focus-visible:ring-1 focus-visible:ring-sidebar-primary" 
-            />
+          <div className="w-96 relative flex items-center gap-4">
+            {/* Global Client Switcher */}
+            <div className="w-64">
+              <Select value={selectedClientId || ''} onValueChange={handleClientChange}>
+                <SelectTrigger className="bg-muted/30 border-none focus-visible:ring-1 focus-visible:ring-sidebar-primary h-9">
+                  <SelectValue placeholder="Select Active Client" />
+                </SelectTrigger>
+                <SelectContent>
+                  {clients?.map((c) => (
+                    <SelectItem key={c.id} value={c.id.toString()}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          
+
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="icon" className="relative text-muted-foreground hover:text-primary">
               <Bell className="size-5" />
@@ -149,84 +191,87 @@ export default function AppShell({ children }: AppShellProps) {
       </div>
 
       {/* Persistent Right Panel (Client Context) */}
-      <aside className="w-80 flex-shrink-0 border-l border-border bg-card flex flex-col overflow-y-auto">
-        <div className="p-6 border-b border-border">
-          <div className="flex items-start justify-between mb-4">
-            <Avatar className="size-16 border-2 border-border shadow-sm">
-              <AvatarFallback className="bg-primary text-primary-foreground text-xl font-serif">ES</AvatarFallback>
-            </Avatar>
-            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-              Active
-            </Badge>
+      {/* Conditionally render: Hide if no client OR if in 'New Client' mode */}
+      {clientContext && mode !== 'new' && (
+        <aside className="w-80 flex-shrink-0 border-l border-border bg-card flex flex-col overflow-y-auto animate-in slide-in-from-right-10 duration-300">
+          <div className="p-6 border-b border-border">
+            <div className="flex items-start justify-between mb-4">
+              <Avatar className="size-16 border-2 border-border shadow-sm">
+                <AvatarFallback className="bg-primary text-primary-foreground text-xl font-serif">{clientContext.initials}</AvatarFallback>
+              </Avatar>
+              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                Active
+              </Badge>
+            </div>
+            <h2 className="text-xl font-serif font-bold text-primary">{clientContext.name}</h2>
+            <div className="text-sm text-muted-foreground mt-1">ID: #8829-XJ • {clientContext.age} years old</div>
+
+            <div className="mt-6 grid grid-cols-2 gap-4">
+              <div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Total AUM</div>
+                <div className="text-xl font-bold text-primary">{clientContext.aum}</div>
+              </div>
+              <div>
+                <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Risk Score</div>
+                <div className="text-xl font-bold text-primary">65<span className="text-sm text-muted-foreground font-normal">/100</span></div>
+              </div>
+            </div>
           </div>
-          <h2 className="text-xl font-serif font-bold text-primary">{clientContext.name}</h2>
-          <div className="text-sm text-muted-foreground mt-1">ID: #8829-XJ • {clientContext.age} years old</div>
-          
-          <div className="mt-6 grid grid-cols-2 gap-4">
+
+          <div className="p-6 space-y-6">
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Total AUM</div>
-              <div className="text-xl font-bold text-primary">{clientContext.aum}</div>
+              <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+                <TrendingUp className="size-4 text-primary" />
+                Profile & Strategy
+              </h3>
+              <div className="space-y-3">
+                <div className="p-3 bg-muted/30 rounded-lg text-sm border border-border/50">
+                  <span className="text-muted-foreground block text-xs mb-0.5">Risk Profile</span>
+                  <span className="font-medium">{clientContext.riskProfile}</span>
+                </div>
+                <div className="p-3 bg-muted/30 rounded-lg text-sm border border-border/50">
+                  <span className="text-muted-foreground block text-xs mb-0.5">Time Horizon</span>
+                  <span className="font-medium">{clientContext.horizon}</span>
+                </div>
+              </div>
             </div>
+
+            <Separator />
+
             <div>
-              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Risk Score</div>
-              <div className="text-xl font-bold text-primary">65<span className="text-sm text-muted-foreground font-normal">/100</span></div>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-6 space-y-6">
-          <div>
-            <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
-              <TrendingUp className="size-4 text-primary" />
-              Profile & Strategy
-            </h3>
-            <div className="space-y-3">
-              <div className="p-3 bg-muted/30 rounded-lg text-sm border border-border/50">
-                <span className="text-muted-foreground block text-xs mb-0.5">Risk Profile</span>
-                <span className="font-medium">{clientContext.riskProfile}</span>
-              </div>
-              <div className="p-3 bg-muted/30 rounded-lg text-sm border border-border/50">
-                <span className="text-muted-foreground block text-xs mb-0.5">Time Horizon</span>
-                <span className="font-medium">{clientContext.horizon}</span>
+              <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+                <PieChart className="size-4 text-primary" />
+                Top Holdings
+              </h3>
+              <div className="space-y-2">
+                {clientContext.holdings.map((h, i) => (
+                  <div key={i} className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground truncate w-40" title={h.name}>{h.name}</span>
+                    <span className="font-medium">{h.pct}%</span>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
 
-          <Separator />
+            <Separator />
 
-          <div>
-            <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
-              <PieChart className="size-4 text-primary" />
-              Top Holdings
-            </h3>
-            <div className="space-y-2">
-              {clientContext.holdings.map((h, i) => (
-                <div key={i} className="flex justify-between items-center text-sm">
-                  <span className="text-muted-foreground truncate w-40" title={h.name}>{h.name}</span>
-                  <span className="font-medium">{h.pct}%</span>
+            <div>
+              <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+                <AlertCircle className="size-4 text-primary" />
+                Open Actions
+              </h3>
+              <div className="space-y-2">
+                <div className="p-3 border border-amber-100 bg-amber-50/50 rounded-lg">
+                  <div className="text-xs font-bold text-amber-700 mb-1 flex items-center gap-1.5">
+                    <Clock className="size-3" /> Due Soon
+                  </div>
+                  <p className="text-sm text-amber-900 leading-snug">Annual suitability review pending sign-off.</p>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          <Separator />
-
-          <div>
-            <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
-              <AlertCircle className="size-4 text-primary" />
-              Open Actions
-            </h3>
-            <div className="space-y-2">
-              <div className="p-3 border border-amber-100 bg-amber-50/50 rounded-lg">
-                <div className="text-xs font-bold text-amber-700 mb-1 flex items-center gap-1.5">
-                  <Clock className="size-3" /> Due Soon
-                </div>
-                <p className="text-sm text-amber-900 leading-snug">Annual suitability review pending sign-off.</p>
               </div>
             </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
     </div>
   );
 }

@@ -1,20 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Phone, Mail, Calendar, Zap, TrendingUp, AlertOctagon, Ban, MousePointerClick } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Phone, Mail, Calendar, Zap, TrendingUp, AlertOctagon, Ban, MousePointerClick, Rocket, PieChart, Wallet, CheckCircle2, ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api';
+import { Action } from '@shared/schema';
+import { useLocation } from 'wouter';
 
-const iconMap = {
+const iconMap: Record<string, any> = {
   withdrawal: AlertOctagon,
   engagement: MousePointerClick,
   deposit_stop: Ban,
-  drift: TrendingUp,
+  drift: PieChart,
+  fund_launch: Rocket,
+  investment_topup: Wallet,
 };
 
 export default function NBA() {
+  const [, setLocation] = useLocation();
+  const [filter, setFilter] = useState<'all' | 'critical' | 'opportunity'>('all');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
   const { data: actions, isLoading } = useQuery({
     queryKey: ['actions'],
     queryFn: api.getActions,
@@ -25,119 +35,185 @@ export default function NBA() {
     queryFn: api.getClients,
   });
 
-  const actionsWithClients = actions?.map(action => {
-    const client = clients?.find(c => c.id === action.clientId);
-    return {
-      ...action,
-      client,
-      icon: iconMap[action.trigger as keyof typeof iconMap] || TrendingUp
-    };
-  }).sort((a, b) => b.urgencyScore - a.urgencyScore) || [];
+  const processedActions = actions?.map(action => ({
+    ...action,
+    client: clients?.find(c => c.id === action.clientId),
+    icon: iconMap[action.trigger || ''] || TrendingUp,
+    category: action.urgency === 'critical' || action.urgency === 'high' ? 'critical' : 'opportunity'
+  })).sort((a, b) => b.urgencyScore - a.urgencyScore) || [];
 
-  const selectedAction = actionsWithClients[0];
+  const filteredActions = processedActions.filter(a =>
+    filter === 'all' ? true : a.category === filter
+  );
 
-  if (isLoading) {
-    return <div className="p-8 text-center">Loading...</div>;
+  const selectedAction = selectedId
+    ? processedActions.find(a => a.id === selectedId)
+    : filteredActions[0];
+
+  const handleQuickAction = (action: any) => {
+    if (action.trigger === 'drift') {
+      setLocation('/financial-plan?tab=goals'); // Ideally deep link to portfolio
+    } else if (action.trigger === 'investment_topup') {
+      setLocation('/financial-plan?tab=goals');
+    }
+  };
+
+  if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading specific insights...</div>;
+
+  if (processedActions.length === 0) {
+    return (
+      <div className="h-[80vh] flex flex-col items-center justify-center text-center space-y-4">
+        <div className="h-24 w-24 bg-green-50 rounded-full flex items-center justify-center">
+          <CheckCircle2 className="h-12 w-12 text-green-500" />
+        </div>
+        <h2 className="text-2xl font-bold">All Caught Up!</h2>
+        <p className="text-muted-foreground max-w-md">
+          Great job! You've addressed all pending client alerts. Review your dashboard for any new signals.
+        </p>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div>
-        <h1 className="text-3xl font-serif font-bold text-primary">Next Best Actions</h1>
-        <p className="text-muted-foreground mt-1">Prioritized by Urgency Score = (Churn Prob × Value at Risk) + (Upsell Prob × Revenue)</p>
-      </div>
-
-      <div className="grid grid-cols-12 gap-8">
-        
-        {/* List */}
-        <div className="col-span-8 space-y-3">
-          {actionsWithClients.map((item, i) => (
-            <Card key={item.id} className={`cursor-pointer transition-all hover:shadow-md hover:border-sidebar-primary/50 group ${i === 0 ? 'ring-2 ring-sidebar-primary ring-offset-2' : ''}`}>
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="flex-shrink-0 relative">
-                   <Avatar className="size-12 border">
-                     <AvatarFallback className="bg-slate-100 text-slate-700 font-serif">{item.client?.initials}</AvatarFallback>
-                   </Avatar>
-                   {item.urgency === 'critical' && (
-                     <span className="absolute -top-1 -right-1 flex h-4 w-4">
-                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                       <span className="relative inline-flex rounded-full h-4 w-4 bg-red-500 border-2 border-white"></span>
-                     </span>
-                   )}
-                </div>
-                
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between mb-1">
-                    <h3 className="font-bold text-primary truncate">{item.client?.name}</h3>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-sidebar-primary bg-sidebar-primary/10 px-1.5 py-0.5 rounded">Score: {item.urgencyScore}</span>
-                      <span className="text-sm text-muted-foreground font-mono">${(Number(item.client?.aum) / 1000000).toFixed(1)}M</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant={item.urgency === 'critical' ? 'destructive' : item.urgency === 'high' ? 'default' : 'secondary'} className="text-[10px] h-5 px-1.5 gap-1">
-                      <item.icon className="size-3" />
-                      {item.action}
-                    </Badge>
-                    <p className="text-sm text-muted-foreground truncate">{item.reason}</p>
-                  </div>
-                </div>
-
-                <div className="text-right flex-shrink-0 pl-4 border-l">
-                  <div className="text-xs text-muted-foreground uppercase">Opportunity</div>
-                  <div className="font-bold text-green-600">{item.uplift}</div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+    <div className="space-y-6 animate-in fade-in duration-500 h-[calc(100vh-80px)] flex flex-col">
+      {/* Header */}
+      <div className="flex-none flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-serif font-bold text-primary">Next Best Action</h1>
+          <p className="text-muted-foreground mt-1">AI-driven recommendations prioritized by impact.</p>
         </div>
 
-        {/* Detail Panel for Selected Item */}
-        {selectedAction && (
-          <div className="col-span-4">
-            <Card className="h-full border-t-4 border-t-sidebar-primary bg-slate-50/50">
-              <CardHeader>
-                <div className="flex items-center gap-2 text-sidebar-primary text-sm font-bold uppercase tracking-wide mb-2">
-                  <Zap className="size-4 fill-current" /> Bionic Insight
+        <Tabs value={filter} onValueChange={(v) => setFilter(v as any)} className="w-[400px]">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="all">All ({processedActions.length})</TabsTrigger>
+            <TabsTrigger value="critical">Critical</TabsTrigger>
+            <TabsTrigger value="opportunity">Growth</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 min-h-0 grid grid-cols-12 gap-8">
+
+        {/* List Column */}
+        <div className="col-span-12 md:col-span-5 flex flex-col min-h-0">
+          <ScrollArea className="flex-1 pr-4">
+            <div className="space-y-3 pb-8">
+              {filteredActions.map((item) => (
+                <Card
+                  key={item.id}
+                  onClick={() => setSelectedId(item.id)}
+                  className={`cursor-pointer transition-all border-l-4 hover:shadow-md ${selectedAction?.id === item.id
+                      ? 'border-l-primary ring-1 ring-primary/20 bg-accent/50'
+                      : item.urgency === 'critical' ? 'border-l-red-500' : 'border-l-transparent'
+                    }`}
+                >
+                  <CardContent className="p-4 flex items-start gap-3">
+                    <Avatar className="h-10 w-10 border mt-1">
+                      <AvatarFallback className="text-xs bg-muted">{item.client?.initials}</AvatarFallback>
+                    </Avatar>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-start mb-1">
+                        <h3 className="font-semibold truncate">{item.client?.name}</h3>
+                        <Badge variant={item.urgency === 'critical' ? 'destructive' : 'secondary'} className="text-[10px] h-5">
+                          {item.urgencyScore}
+                        </Badge>
+                      </div>
+
+                      <div className="flex items-center gap-2 mb-1">
+                        <item.icon className={`h-3 w-3 ${item.urgency === 'critical' ? 'text-red-500' : 'text-primary'}`} />
+                        <span className="text-xs font-medium text-foreground/80">{item.action}</span>
+                      </div>
+
+                      <p className="text-xs text-muted-foreground line-clamp-2">{item.reason}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+        </div>
+
+        {/* Detail Column */}
+        <div className="hidden md:block col-span-7 h-full">
+          {selectedAction ? (
+            <Card className="h-full flex flex-col border-t-4 border-t-primary bg-slate-50/50 overflow-hidden">
+              <CardHeader className="flex-none bg-white border-b pb-6">
+                <div className="flex items-center gap-2 text-primary text-xs font-bold uppercase tracking-wider mb-3">
+                  <Zap className="h-3 w-3 fill-current" /> AI Analysis
                 </div>
-                <CardTitle className="font-serif text-xl">{selectedAction.action}</CardTitle>
-                <CardDescription>for {selectedAction.client?.name}</CardDescription>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <CardTitle className="text-2xl font-serif mb-1">{selectedAction.action}</CardTitle>
+                    <CardDescription className="text-base">for {selectedAction.client?.name}</CardDescription>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xs font-medium text-muted-foreground uppercase">Expected Impact</div>
+                    <div className="text-xl font-bold text-emerald-600">{selectedAction.uplift}</div>
+                  </div>
+                </div>
               </CardHeader>
-              <CardContent className="space-y-6">
-                
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Suggested Script (Opening/Rationale/Close)</h4>
-                  <div className="p-4 bg-white rounded-md border border-slate-200 text-sm text-slate-700 relative space-y-3">
-                    <p><span className="font-bold text-primary block text-xs uppercase mb-1">Opening</span>"{(selectedAction.script as any)?.opening || 'Contact the client to discuss this matter.'}"</p>
-                    <p><span className="font-bold text-primary block text-xs uppercase mb-1">Rationale</span>"{(selectedAction.script as any)?.rationale || 'Review the situation and provide guidance.'}"</p>
-                    <p><span className="font-bold text-primary block text-xs uppercase mb-1">Close</span>"{(selectedAction.script as any)?.close || 'Schedule a follow-up meeting.'}"</p>
+
+              <CardContent className="flex-1 overflow-y-auto p-6 space-y-8">
+                {/* Context */}
+                <div className="bg-white p-4 rounded-lg border shadow-sm">
+                  <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                    Why this action now?
+                  </h4>
+                  <p className="text-sm text-foreground/80 leading-relaxed">
+                    {selectedAction.reason}. This alert was triggered by {selectedAction.trigger === 'drift' ? 'portfolio monitoring algorithms detecting asset allocation drift.' : 'predictive models identifying a high-value opportunity.'}
+                  </p>
+                </div>
+
+                {/* Script */}
+                <div>
+                  <h4 className="text-sm font-semibold mb-3">Conversation Guide</h4>
+                  <div className="space-y-4">
+                    <div className="relative pl-4 border-l-2 border-primary/30">
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">Opening</span>
+                      <p className="text-sm italic">"{(selectedAction.script as any)?.opening}"</p>
+                    </div>
+                    <div className="relative pl-4 border-l-2 border-primary/30">
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">Rationale</span>
+                      <p className="text-sm italic">"{(selectedAction.script as any)?.rationale}"</p>
+                    </div>
+                    <div className="relative pl-4 border-l-2 border-primary/30">
+                      <span className="text-[10px] uppercase font-bold text-muted-foreground block mb-1">Closing</span>
+                      <p className="text-sm italic">"{(selectedAction.script as any)?.close}"</p>
+                    </div>
                   </div>
                 </div>
-
-                <div className="space-y-2">
-                  <h4 className="text-sm font-medium">Best Channel & Time</h4>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" className="justify-start gap-2 bg-white hover:bg-slate-50 border-green-200 text-green-700">
-                      <Phone className="size-4" /> Call Now
-                    </Button>
-                    <Button variant="outline" className="justify-start gap-2 bg-white hover:bg-slate-50 opacity-50">
-                      <Mail className="size-4" /> Email
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">AI Prediction: High probability of answer. Client is active on mobile app currently.</p>
-                </div>
-
-                <div className="pt-4 border-t">
-                   <Button className="w-full gap-2 bg-sidebar-primary hover:bg-sidebar-primary/90 text-white shadow-md">
-                     <Calendar className="size-4" /> Schedule Review
-                   </Button>
-                </div>
-
               </CardContent>
-            </Card>
-          </div>
-        )}
 
+              <CardFooter className="flex-none bg-white border-t p-4 grid grid-cols-2 gap-4">
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" className="flex-1 gap-2">
+                    <Phone className="h-4 w-4" /> Call
+                  </Button>
+                  <Button variant="outline" size="sm" className="flex-1 gap-2">
+                    <Mail className="h-4 w-4" /> Email
+                  </Button>
+                </div>
+
+                {(selectedAction.trigger === 'drift' || selectedAction.trigger === 'investment_topup') ? (
+                  <Button size="sm" className="w-full gap-2" onClick={() => handleQuickAction(selectedAction)}>
+                    Prepare Proposal <ArrowRight className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button size="sm" className="w-full gap-2">
+                    <Calendar className="h-4 w-4" /> Schedule Review
+                  </Button>
+                )}
+              </CardFooter>
+            </Card>
+          ) : (
+            <div className="h-full flex items-center justify-center text-muted-foreground border rounded-lg border-dashed">
+              Select an action to view details
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

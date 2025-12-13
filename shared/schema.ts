@@ -27,16 +27,34 @@ export const portfolios = pgTable("portfolios", {
   alpha: decimal("alpha", { precision: 5, scale: 2 }),
   maxDrawdown: decimal("max_drawdown", { precision: 5, scale: 2 }),
   cashPercentage: decimal("cash_percentage", { precision: 5, scale: 2 }),
+  goalId: integer("goal_id"), // Optional: Link to a specific goal
   updatedAt: timestamp("updated_at").defaultNow(),
+  return1y: decimal("return_1y", { precision: 5, scale: 2 }),
+  return3y: decimal("return_3y", { precision: 5, scale: 2 }),
+  aiCommentary: text("ai_commentary"),
 });
 
 export const holdings = pgTable("holdings", {
   id: serial("id").primaryKey(),
   portfolioId: integer("portfolio_id").notNull().references(() => portfolios.id),
   name: text("name").notNull(),
+  ticker: text("ticker"),
   assetClass: text("asset_class").notNull(),
   percentage: decimal("percentage", { precision: 5, scale: 2 }).notNull(),
   value: decimal("value", { precision: 12, scale: 2 }).notNull(),
+  returnYtd: decimal("return_ytd", { precision: 5, scale: 2 }),
+  return1y: decimal("return_1y", { precision: 5, scale: 2 }),
+  return3y: decimal("return_3y", { precision: 5, scale: 2 }),
+});
+
+export const transactions = pgTable("transactions", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  date: text("date").notNull(),
+  type: text("type").notNull(), // Buy, Sell, Dividend
+  fundName: text("fund_name").notNull(),
+  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  status: text("status").default("completed"),
 });
 
 export const insights = pgTable("insights", {
@@ -60,6 +78,7 @@ export const actions = pgTable("actions", {
   reason: text("reason").notNull(),
   urgency: text("urgency").notNull(),
   urgencyScore: integer("urgency_score").notNull(),
+  impact: text("impact"),
   uplift: text("uplift"),
   trigger: text("trigger"),
   script: jsonb("script"),
@@ -74,9 +93,11 @@ export const mastModels = pgTable("mast_models", {
   horizon: text("horizon").notNull(),
   description: text("description"),
   allocation: jsonb("allocation").notNull(),
+  funds: jsonb("funds"),
   expectedReturn: decimal("expected_return", { precision: 5, scale: 2 }),
   yield: decimal("yield", { precision: 5, scale: 2 }),
   sharpe: decimal("sharpe", { precision: 4, scale: 2 }),
+  aiAnalysis: text("ai_analysis"), // New field for Recommended Portfolio commentary
 });
 
 export const insertClientSchema = createInsertSchema(clients).omit({
@@ -90,6 +111,10 @@ export const insertPortfolioSchema = createInsertSchema(portfolios).omit({
 });
 
 export const insertHoldingSchema = createInsertSchema(holdings).omit({
+  id: true,
+});
+
+export const insertTransactionSchema = createInsertSchema(transactions).omit({
   id: true,
 });
 
@@ -116,6 +141,9 @@ export type InsertPortfolio = z.infer<typeof insertPortfolioSchema>;
 export type Holding = typeof holdings.$inferSelect;
 export type InsertHolding = z.infer<typeof insertHoldingSchema>;
 
+export type Transaction = typeof transactions.$inferSelect;
+export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
+
 export type Insight = typeof insights.$inferSelect;
 export type InsertInsight = z.infer<typeof insertInsightSchema>;
 
@@ -124,3 +152,77 @@ export type InsertAction = z.infer<typeof insertActionSchema>;
 
 export type MastModel = typeof mastModels.$inferSelect;
 export type InsertMastModel = z.infer<typeof insertMastModelSchema>;
+
+export const goals = pgTable("goals", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  type: text("type").notNull(), // education, property, business, retirement, etc.
+  name: text("name").notNull(),
+  targetAmount: decimal("target_amount", { precision: 12, scale: 2 }).notNull(),
+  currentAmount: decimal("current_amount", { precision: 12, scale: 2 }).notNull(),
+  targetDate: text("target_date").notNull(), // ISO Date string
+  priority: text("priority").notNull(), // high, medium, low
+  recommendedModelId: integer("recommended_model_id"), // AI recommended strategy
+  status: text("status").default("on-track"), // on-track, at-risk, completed
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const riskProfiles = pgTable("risk_profiles", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  riskScore: integer("risk_score").notNull(),
+  financialKnowledge: text("financial_knowledge").notNull(), // low, medium, high
+  // Filipino Nuances
+  familyDependencyRatio: integer("family_dependency_ratio").default(0), // Number of supported kin
+  isBusinessOwner: boolean("is_business_owner").default(false),
+  monthlyDebtService: decimal("monthly_debt_service", { precision: 12, scale: 2 }).default("0"),
+  netIncome: decimal("net_income", { precision: 12, scale: 2 }).default("0"),
+  emergencyFundMonths: integer("emergency_fund_months").default(0),
+  riskCategory: text("risk_category").notNull(), // Conservative, Moderate, Aggressive
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const pensionProfiles = pgTable("pension_profiles", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  system: text("system").notNull(), // SSS or GSIS
+  currentContribution: decimal("current_contribution", { precision: 10, scale: 2 }).notNull(),
+  yearsOfService: integer("years_of_service").notNull(),
+  projectedMonthlyPension: decimal("projected_monthly_pension", { precision: 10, scale: 2 }),
+  retirementAge: integer("retirement_age").default(60),
+});
+
+export const peraAccounts = pgTable("pera_accounts", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  provider: text("provider").notNull(),
+  annualContribution: decimal("annual_contribution", { precision: 10, scale: 2 }).default("0"),
+  totalValue: decimal("total_value", { precision: 12, scale: 2 }).default("0"),
+  yearToDateContribution: decimal("ytd_contribution", { precision: 10, scale: 2 }).default("0"),
+});
+
+export const insertRiskProfileSchema = createInsertSchema(riskProfiles);
+export type InsertRiskProfile = z.infer<typeof insertRiskProfileSchema>;
+export type RiskProfile = typeof riskProfiles.$inferSelect;
+
+export const insertGoalSchema = createInsertSchema(goals).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPensionProfileSchema = createInsertSchema(pensionProfiles).omit({
+  id: true,
+});
+
+export const insertPeraAccountSchema = createInsertSchema(peraAccounts).omit({
+  id: true,
+});
+
+export type Goal = typeof goals.$inferSelect;
+export type InsertGoal = z.infer<typeof insertGoalSchema>;
+
+export type PensionProfile = typeof pensionProfiles.$inferSelect;
+export type InsertPensionProfile = z.infer<typeof insertPensionProfileSchema>;
+
+export type PeraAccount = typeof peraAccounts.$inferSelect;
+export type InsertPeraAccount = z.infer<typeof insertPeraAccountSchema>;

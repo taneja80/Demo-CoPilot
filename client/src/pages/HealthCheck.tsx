@@ -3,10 +3,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { AlertCircle, ArrowRight, RefreshCw, ShieldAlert, TrendingUp } from 'lucide-react';
+import { AlertCircle, ArrowRight, RefreshCw, ShieldAlert, TrendingUp, Sparkles } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { api } from '@/lib/api';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Portfolio, Holding, Insight } from '@shared/schema';
+
+import { useSearch } from 'wouter';
 
 export default function HealthCheck() {
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
@@ -14,16 +18,21 @@ export default function HealthCheck() {
   const [insights, setInsights] = useState<Insight[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const clientId = 1; // Eleanor Sterling
+  const search = useSearch();
+  const searchParams = new URLSearchParams(search);
+  const clientIdParam = searchParams.get('clientId');
+  // Default to 1 if not specified, or parse the existing param
+  const clientId = clientIdParam ? parseInt(clientIdParam) : 1;
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true); // Reset loading state on ID change
       try {
         const [portfolioData, insightsData] = await Promise.all([
           api.getPortfolioByClientId(clientId),
           api.getInsightsByClientId(clientId),
         ]);
-        
+
         setPortfolio(portfolioData);
         setInsights(insightsData);
 
@@ -33,13 +42,17 @@ export default function HealthCheck() {
         }
       } catch (error) {
         console.error('Failed to fetch data:', error);
+        // Reset state if fetch fails (e.g. for a new client with no data yet)
+        setPortfolio(null);
+        setHoldings([]);
+        setInsights([]);
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, []);
+  }, [clientId]);
 
   // Calculate allocation data from holdings
   const allocationData = React.useMemo(() => {
@@ -98,74 +111,197 @@ export default function HealthCheck() {
             <RefreshCw className="size-4" />
             Re-scan
           </Button>
-          <Button size="sm" className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90">
+          <Button size="sm" className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => {
+            const reportData = `
+PORTFOLIO HEALTH CHECK REPORT
+=============================
+Client: ${clientId}
+Generated: ${new Date().toLocaleString()}
+
+PORTFOLIO SUMMARY
+-----------------
+Total AUM: ₱${Number(portfolio.totalValue).toLocaleString()}
+YTD Return: ${portfolio.ytdReturn}%
+Volatility: ${portfolio.volatility}%
+Sharpe Ratio: ${portfolio.sharpeRatio}
+Max Drawdown: ${portfolio.maxDrawdown}%
+
+HOLDINGS
+--------
+${holdings.map(h => `${h.name}: ₱${Number(h.value).toLocaleString()} (${h.percentage}%)`).join('\n')}
+
+BIONIC INSIGHTS
+---------------
+${insights.map(i => `[${i.priority.toUpperCase()}] ${i.title}: ${i.description}`).join('\n')}
+            `;
+            const blob = new Blob([reportData], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `portfolio-report-${clientId}-${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+          }}>
             Generate Report <ArrowRight className="size-4" />
           </Button>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-5 gap-4">
-        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-aum">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total AUM</p>
-            <div className="text-2xl font-serif font-bold mt-1 text-primary">
-              ${(Number(portfolio.totalValue) / 1000000).toFixed(2)}M
-            </div>
-            <div className={`text-xs mt-1 font-medium ${Number(portfolio.ytdReturn) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {portfolio.ytdReturn ? `${Number(portfolio.ytdReturn) > 0 ? '+' : ''}${Number(portfolio.ytdReturn).toFixed(1)}% YTD` : 'N/A'}
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-sharpe">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Sharpe Ratio</p>
-            <div className="text-2xl font-serif font-bold mt-1 text-primary">
-              {portfolio.sharpeRatio ? Number(portfolio.sharpeRatio).toFixed(1) : 'N/A'}
-            </div>
-            <div className="text-xs mt-1 font-medium text-green-600">
-              {Number(portfolio.sharpeRatio) > 1 ? 'Top Decile' : 'Above Average'}
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-alpha">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Alpha</p>
-            <div className={`text-2xl font-serif font-bold mt-1 ${Number(portfolio.alpha) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {portfolio.alpha ? `${Number(portfolio.alpha) > 0 ? '+' : ''}${Number(portfolio.alpha).toFixed(1)}%` : 'N/A'}
-            </div>
-            <div className={`text-xs mt-1 font-medium ${Number(portfolio.alpha) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-              vs Benchmark
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-volatility">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Volatility</p>
-            <div className="text-2xl font-serif font-bold mt-1 text-amber-600">
-              {portfolio.volatility ? `${Number(portfolio.volatility).toFixed(1)}%` : 'N/A'}
-            </div>
-            <div className="text-xs mt-1 font-medium text-muted-foreground">
-              Annualized
-            </div>
-          </CardContent>
-        </Card>
-        
-        <Card className="border-l-4 border-l-primary/10 shadow-sm hover:shadow-md transition-shadow" data-testid="kpi-drawdown">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Max Drawdown</p>
-            <div className="text-2xl font-serif font-bold mt-1 text-red-600">
-              {portfolio.maxDrawdown ? `${Number(portfolio.maxDrawdown).toFixed(1)}%` : 'N/A'}
-            </div>
-            <div className="text-xs mt-1 font-medium text-red-600">
-              {Math.abs(Number(portfolio.maxDrawdown)) > 15 ? 'High Risk' : 'Moderate'}
-            </div>
-          </CardContent>
-        </Card>
+      {/* Computed Analysis Section */}
+      <div className="grid grid-cols-12 gap-6">
+        {/* Left Col: Returns & Risk */}
+        <div className="col-span-12 lg:col-span-12 space-y-6">
+          <div className="grid grid-cols-4 gap-4">
+            <Card className="border-l-4 border-l-primary/10 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total AUM</p>
+                <div className="text-2xl font-serif font-bold mt-1 text-primary">
+                  ${(Number(portfolio.totalValue) / 1000000).toFixed(2)}M
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-l-4 border-l-primary/10 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">YTD Return</p>
+                <div className={`text-2xl font-serif font-bold mt-1 ${Number(portfolio.ytdReturn) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {portfolio.ytdReturn ? `${Number(portfolio.ytdReturn) > 0 ? '+' : ''}${Number(portfolio.ytdReturn).toFixed(1)}%` : '-'}
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-l-4 border-l-primary/10 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">1-Year Return</p>
+                <div className={`text-2xl font-serif font-bold mt-1 ${Number(portfolio.return1y) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {portfolio.return1y ? `${Number(portfolio.return1y) > 0 ? '+' : ''}${Number(portfolio.return1y).toFixed(1)}%` : '-'}
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="border-l-4 border-l-primary/10 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">3-Year Return</p>
+                <div className={`text-2xl font-serif font-bold mt-1 ${Number(portfolio.return3y) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {portfolio.return3y ? `${Number(portfolio.return3y) > 0 ? '+' : ''}${Number(portfolio.return3y).toFixed(1)}%` : '-'}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Risk Metrics Row */}
+            <Card className="border-l-4 border-l-primary/10 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Sharpe Ratio</p>
+                <div className="text-2xl font-serif font-bold mt-1 text-primary">
+                  {portfolio.sharpeRatio ? Number(portfolio.sharpeRatio).toFixed(1) : 'N/A'}
+                </div>
+                <div className="text-xs mt-1 font-medium text-green-600">
+                  {Number(portfolio.sharpeRatio) > 1 ? 'Top Decile' : 'Above Average'}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-primary/10 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Alpha</p>
+                <div className={`text-2xl font-serif font-bold mt-1 ${Number(portfolio.alpha) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {portfolio.alpha ? `${Number(portfolio.alpha) > 0 ? '+' : ''}${Number(portfolio.alpha).toFixed(1)}%` : 'N/A'}
+                </div>
+                <div className="text-xs mt-1 font-medium text-muted-foreground">vs Benchmark</div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-primary/10 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Volatility</p>
+                <div className="text-2xl font-serif font-bold mt-1 text-amber-600">
+                  {portfolio.volatility ? `${Number(portfolio.volatility).toFixed(1)}%` : 'N/A'}
+                </div>
+                <div className="text-xs mt-1 font-medium text-muted-foreground">Annualized</div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-l-4 border-l-primary/10 shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Max Drawdown</p>
+                <div className="text-2xl font-serif font-bold mt-1 text-red-600">
+                  {portfolio.maxDrawdown ? `${Number(portfolio.maxDrawdown).toFixed(1)}%` : 'N/A'}
+                </div>
+                <div className="text-xs mt-1 font-medium text-red-600">
+                  {Math.abs(Number(portfolio.maxDrawdown)) > 15 ? 'High Risk' : 'Moderate'}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="shadow-md bg-gradient-to-r from-slate-50 to-white border-primary/20">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-5 text-purple-600" />
+                <CardTitle className="font-serif text-lg text-purple-900">AI Portfolio Commentary</CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="prose prose-sm max-w-none text-slate-700">
+                {portfolio.aiCommentary ? (
+                  <div className="whitespace-pre-wrap font-sans text-sm leading-relaxed">
+                    {portfolio.aiCommentary.split('\n').map((line, i) => (
+                      <p key={i} className={`min-h-[1.5em] ${line.startsWith('###') ? 'font-bold text-lg text-primary mt-4' : line.startsWith('**') ? 'font-semibold mt-2' : ''}`}>
+                        {line.replace(/^### |^\*\*|\*\*$/g, '')}
+                      </p>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="italic text-muted-foreground">Generating analysis...</p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
+
+      {/* Detailed Holdings */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-serif">Detailed Holdings</CardTitle>
+          <CardDescription>Current positions and performance attribution.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Fund Name</TableHead>
+                <TableHead>Ticker</TableHead>
+                <TableHead>Asset Class</TableHead>
+                <TableHead className="text-right">Weight</TableHead>
+                <TableHead className="text-right">Value</TableHead>
+                <TableHead className="text-right">YTD</TableHead>
+                <TableHead className="text-right">1-Year</TableHead>
+                <TableHead className="text-right">3-Year</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {holdings.map((holding) => (
+                <TableRow key={holding.id}>
+                  <TableCell className="font-medium">{holding.name}</TableCell>
+                  <TableCell><Badge variant="outline" className="text-xs">{holding.ticker}</Badge></TableCell>
+                  <TableCell>{holding.assetClass}</TableCell>
+                  <TableCell className="text-right">{holding.percentage}%</TableCell>
+                  <TableCell className="text-right">
+                    ${(Number(holding.value)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </TableCell>
+                  <TableCell className={`text-right ${Number(holding.returnYtd) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {holding.returnYtd ? `${Number(holding.returnYtd).toFixed(1)}%` : '-'}
+                  </TableCell>
+                  <TableCell className={`text-right ${Number(holding.return1y) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {holding.return1y ? `${Number(holding.return1y).toFixed(1)}%` : '-'}
+                  </TableCell>
+                  <TableCell className={`text-right ${Number(holding.return3y) >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {holding.return3y ? `${Number(holding.return3y).toFixed(1)}%` : '-'}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-12 gap-8">
         {/* Main Chart & Drift Analysis */}
@@ -217,7 +353,7 @@ export default function HealthCheck() {
                   const target = targets[row.name] || 0;
                   const drift = row.value - target;
                   const status = Math.abs(drift) > 10 ? 'critical' : Math.abs(drift) > 5 ? 'warning' : 'good';
-                  
+
                   return (
                     <div key={i} className="grid grid-cols-4 items-center text-sm" data-testid={`drift-${row.name.toLowerCase().replace(' ', '-')}`}>
                       <div className="col-span-2 flex items-center gap-2">
@@ -234,53 +370,53 @@ export default function HealthCheck() {
           </Card>
 
           <div className="grid grid-cols-2 gap-6">
-             <Card className="bg-slate-50 border-slate-200">
-               <CardHeader className="pb-3">
-                 <CardTitle className="text-base font-serif flex items-center gap-2">
-                   <ShieldAlert className="size-4 text-slate-600" />
-                   Attribution & Root Causes
-                 </CardTitle>
-               </CardHeader>
-               <CardContent className="space-y-3">
-                 <div>
-                   <div className="flex justify-between text-sm mb-1.5">
-                     <span>Concentration Risk (HHI)</span>
-                     <span className="font-medium text-amber-600">0.18 (Moderate)</span>
-                   </div>
-                   <Progress value={45} className="h-2 bg-slate-200" />
-                   <p className="text-xs text-muted-foreground mt-1">Tech sector overweight is primary driver.</p>
-                 </div>
-                 <div>
-                   <div className="flex justify-between text-sm mb-1.5">
-                     <span>Cash Drag Impact</span>
-                     <span className="font-medium text-red-600">-1.2% Return</span>
-                   </div>
-                   <Progress value={85} className="h-2 bg-slate-200 [&>div]:bg-red-500" />
-                   <p className="text-xs text-muted-foreground mt-1">Cash held vs Benchmark return difference.</p>
-                 </div>
-               </CardContent>
-             </Card>
+            <Card className="bg-slate-50 border-slate-200">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base font-serif flex items-center gap-2">
+                  <ShieldAlert className="size-4 text-slate-600" />
+                  Attribution & Root Causes
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div>
+                  <div className="flex justify-between text-sm mb-1.5">
+                    <span>Concentration Risk (HHI)</span>
+                    <span className="font-medium text-amber-600">0.18 (Moderate)</span>
+                  </div>
+                  <Progress value={45} className="h-2 bg-slate-200" />
+                  <p className="text-xs text-muted-foreground mt-1">Tech sector overweight is primary driver.</p>
+                </div>
+                <div>
+                  <div className="flex justify-between text-sm mb-1.5">
+                    <span>Cash Drag Impact</span>
+                    <span className="font-medium text-red-600">-1.2% Return</span>
+                  </div>
+                  <Progress value={85} className="h-2 bg-slate-200 [&>div]:bg-red-500" />
+                  <p className="text-xs text-muted-foreground mt-1">Cash held vs Benchmark return difference.</p>
+                </div>
+              </CardContent>
+            </Card>
 
-             <Card className="bg-blue-50/50 border-blue-100">
-               <CardHeader className="pb-3">
-                 <CardTitle className="text-base font-serif flex items-center gap-2">
-                   <TrendingUp className="size-4 text-blue-600" />
-                   Opportunities
-                 </CardTitle>
-               </CardHeader>
-               <CardContent>
-                 <ul className="space-y-3">
-                   <li className="flex gap-3 text-sm">
-                     <div className="size-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
-                     <span className="text-slate-700">Tax-loss harvesting: <strong>International Equity</strong> (~$12k loss).</span>
-                   </li>
-                   <li className="flex gap-3 text-sm">
-                     <div className="size-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
-                     <span className="text-slate-700">Yield enhancement: Move excess cash to <strong>MMF yielding 4.8%</strong>.</span>
-                   </li>
-                 </ul>
-               </CardContent>
-             </Card>
+            <Card className="bg-blue-50/50 border-blue-100">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base font-serif flex items-center gap-2">
+                  <TrendingUp className="size-4 text-blue-600" />
+                  Opportunities
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-3">
+                  <li className="flex gap-3 text-sm">
+                    <div className="size-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
+                    <span className="text-slate-700">Tax-loss harvesting: <strong>International Equity</strong> (~$12k loss).</span>
+                  </li>
+                  <li className="flex gap-3 text-sm">
+                    <div className="size-1.5 rounded-full bg-blue-500 mt-1.5 flex-shrink-0" />
+                    <span className="text-slate-700">Yield enhancement: Move excess cash to <strong>MMF yielding 4.8%</strong>.</span>
+                  </li>
+                </ul>
+              </CardContent>
+            </Card>
           </div>
         </div>
 
