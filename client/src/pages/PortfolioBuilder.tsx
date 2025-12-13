@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -8,11 +8,42 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ArrowRight, Check, Info, AlertTriangle, Sparkles, CheckCircle2, RotateCcw, PlusCircle } from 'lucide-react';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { api } from '@/lib/api';
+import type { MastModel } from '@shared/schema';
 
 export default function PortfolioBuilder() {
   const [risk, setRisk] = useState([65]);
   const [amount, setAmount] = useState(1000000);
   const [mode, setMode] = useState('rebalance');
+  const [models, setModels] = useState<MastModel[]>([]);
+  const [selectedModel, setSelectedModel] = useState<MastModel | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchModels = async () => {
+      try {
+        const data = await api.getMastModels();
+        setModels(data);
+        if (data.length > 0) {
+          setSelectedModel(data[0]);
+        }
+      } catch (error) {
+        console.error('Failed to fetch MAST models:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchModels();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -106,53 +137,85 @@ export default function PortfolioBuilder() {
             </TabsList>
             <TabsContent value="house" className="mt-4 space-y-4">
               
-              {/* Recommended Model */}
-              <div className="relative">
-                <div className="absolute -top-3 left-4 bg-sidebar-primary text-white text-xs px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1">
-                   <Sparkles className="size-3" /> AI Recommended
-                </div>
-                <Card className="border-2 border-sidebar-primary/50 bg-sidebar-primary/5 cursor-pointer hover:bg-sidebar-primary/10 transition-colors">
-                  <CardContent className="p-4 pt-6">
-                    <div className="flex justify-between items-start mb-2">
-                      <div>
-                        <h3 className="font-serif font-bold text-lg text-primary">MAST Model 5: Stable Income</h3>
-                        <p className="text-sm text-muted-foreground">Equity-focused with alts exposure</p>
+              {models.length > 0 ? (
+                <>
+                  {/* Recommended Model */}
+                  {models.slice(0, 1).map((model) => (
+                    <div key={model.id} className="relative">
+                      <div className="absolute -top-3 left-4 bg-sidebar-primary text-white text-xs px-2 py-0.5 rounded shadow-sm z-10 flex items-center gap-1">
+                        <Sparkles className="size-3" /> AI Recommended
                       </div>
-                      <Badge variant="outline" className="bg-white">Risk: Level 3</Badge>
+                      <Card 
+                        className={`border-2 cursor-pointer transition-colors ${
+                          selectedModel?.id === model.id 
+                            ? 'border-sidebar-primary bg-sidebar-primary/5' 
+                            : 'border-sidebar-primary/50 bg-sidebar-primary/5 hover:bg-sidebar-primary/10'
+                        }`}
+                        onClick={() => setSelectedModel(model)}
+                        data-testid={`model-card-${model.id}`}
+                      >
+                        <CardContent className="p-4 pt-6">
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <h3 className="font-serif font-bold text-lg text-primary">{model.name}</h3>
+                              <p className="text-sm text-muted-foreground">{model.description}</p>
+                            </div>
+                            <Badge variant="outline" className="bg-white">Risk: Level {model.riskLevel}</Badge>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 mt-4">
+                            <div className="text-center p-2 bg-white/50 rounded">
+                              <div className="text-xs text-muted-foreground">Exp. Return</div>
+                              <div className="font-bold text-green-700">
+                                {model.expectedReturn ? `${Number(model.expectedReturn).toFixed(1)}%` : 'N/A'}
+                              </div>
+                            </div>
+                            <div className="text-center p-2 bg-white/50 rounded">
+                              <div className="text-xs text-muted-foreground">Yield</div>
+                              <div className="font-bold text-primary">
+                                {model.yield ? `${Number(model.yield).toFixed(1)}%` : 'N/A'}
+                              </div>
+                            </div>
+                            <div className="text-center p-2 bg-white/50 rounded">
+                              <div className="text-xs text-muted-foreground">Sharpe</div>
+                              <div className="font-bold text-slate-700">
+                                {model.sharpe ? Number(model.sharpe).toFixed(1) : 'N/A'}
+                              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 mt-4">
-                      <div className="text-center p-2 bg-white/50 rounded">
-                        <div className="text-xs text-muted-foreground">Exp. Return</div>
-                        <div className="font-bold text-green-700">7.8%</div>
-                      </div>
-                      <div className="text-center p-2 bg-white/50 rounded">
-                        <div className="text-xs text-muted-foreground">Yield</div>
-                        <div className="font-bold text-primary">2.1%</div>
-                      </div>
-                      <div className="text-center p-2 bg-white/50 rounded">
-                        <div className="text-xs text-muted-foreground">Sharpe</div>
-                        <div className="font-bold text-slate-700">1.2</div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
+                  ))}
 
-              {/* Other Models */}
-              {[
-                { name: 'MAST Model 3: Balanced', risk: 'Level 2', desc: 'Yield focus with capital protection' },
-                { name: 'MAST Model 7: Growth', risk: 'Level 4', desc: 'Sustainable growth focus' },
-              ].map((model) => (
-                <Card key={model.name} className="cursor-pointer hover:border-primary/50 transition-colors">
-                  <CardContent className="p-4 flex justify-between items-center">
-                    <div>
-                      <h3 className="font-serif font-medium text-foreground">{model.name}</h3>
-                      <p className="text-xs text-muted-foreground">{model.desc}</p>
-                    </div>
-                    <Badge variant="secondary">{model.risk}</Badge>
+                  {/* Other Models */}
+                  {models.slice(1).map((model) => (
+                    <Card 
+                      key={model.id} 
+                      className={`cursor-pointer transition-colors ${
+                        selectedModel?.id === model.id 
+                          ? 'border-primary bg-primary/5' 
+                          : 'hover:border-primary/50'
+                      }`}
+                      onClick={() => setSelectedModel(model)}
+                      data-testid={`model-card-${model.id}`}
+                    >
+                      <CardContent className="p-4 flex justify-between items-center">
+                        <div>
+                          <h3 className="font-serif font-medium text-foreground">{model.name}</h3>
+                          <p className="text-xs text-muted-foreground">{model.description}</p>
+                        </div>
+                        <Badge variant="secondary">Risk: Level {model.riskLevel}</Badge>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </>
+              ) : (
+                <Card>
+                  <CardContent className="p-6 text-center">
+                    <p className="text-muted-foreground">No MAST models available</p>
                   </CardContent>
                 </Card>
-              ))}
+              )}
 
             </TabsContent>
             
@@ -193,42 +256,80 @@ export default function PortfolioBuilder() {
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto p-4 space-y-6">
             
-            {/* Rationale */}
-            <div className="bg-blue-50 p-3 rounded-lg border border-blue-100">
-              <h4 className="text-xs font-bold text-blue-800 uppercase mb-1 flex items-center gap-1">
-                <Info className="size-3" /> GenAI Rationale
-              </h4>
-              <p className="text-sm text-blue-900 leading-relaxed">
-                Matches client's "Legacy" horizon. Overweight <span className="font-medium">Private Credit</span> to capture illiquidity premium, while maintaining <span className="font-medium">Global Equity</span> core for inflation protection.
-              </p>
-            </div>
-
-            {/* Allocation List */}
-            <div className="space-y-3">
-              <h4 className="text-sm font-medium text-muted-foreground">
-                {mode === 'rebalance' ? 'Proposed Trades' : 'Buy Orders'}
-              </h4>
-              
-              {[
-                { name: 'Vanguard Total World Stock', w: '45%', type: 'Buy' },
-                { name: 'BlackRock Strat. Income', w: '20%', type: 'Buy' },
-                { name: 'Govt Money Market', w: '15%', type: 'Sell' },
-              ].map((item, i) => (
-                <div key={i} className="flex justify-between items-center text-sm p-2 bg-white rounded border border-slate-100 shadow-sm">
-                  <div className="flex flex-col">
-                    <span className="font-medium">{item.name}</span>
-                    <span className={`text-[10px] uppercase font-bold ${item.type === 'Sell' ? 'text-red-600' : 'text-green-600'}`}>{item.type}</span>
-                  </div>
-                  <span className="font-bold text-primary">{item.w}</span>
+            {selectedModel ? (
+              <>
+                {/* Rationale */}
+                <div className="bg-blue-50 p-3 rounded-lg border border-blue-100">
+                  <h4 className="text-xs font-bold text-blue-800 uppercase mb-1 flex items-center gap-1">
+                    <Info className="size-3" /> Model Details
+                  </h4>
+                  <p className="text-sm text-blue-900 leading-relaxed">
+                    <strong>{selectedModel.name}</strong> - {selectedModel.description}
+                    {selectedModel.horizon && (
+                      <span className="block mt-1">Horizon: <span className="font-medium">{selectedModel.horizon}</span></span>
+                    )}
+                  </p>
                 </div>
-              ))}
-            </div>
 
-            {/* Suitability Flag */}
-            <div className="flex items-center gap-2 p-2 rounded bg-green-50 border border-green-100 text-green-800 text-xs">
-              <CheckCircle2 className="size-4" />
-              <span>Suitability Check Passed</span>
-            </div>
+                {/* Allocation List */}
+                <div className="space-y-3">
+                  <h4 className="text-sm font-medium text-muted-foreground">
+                    Target Allocation
+                  </h4>
+                  
+                  {selectedModel.allocation && typeof selectedModel.allocation === 'object' ? (
+                    Object.entries(selectedModel.allocation as Record<string, number>).map(([assetClass, percentage], i) => (
+                      <div key={i} className="flex justify-between items-center text-sm p-2 bg-white rounded border border-slate-100 shadow-sm" data-testid={`allocation-${assetClass.toLowerCase().replace(' ', '-')}`}>
+                        <div className="flex flex-col">
+                          <span className="font-medium">{assetClass}</span>
+                          <span className="text-[10px] uppercase font-bold text-blue-600">Target</span>
+                        </div>
+                        <span className="font-bold text-primary">{percentage}%</span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No allocation data available</p>
+                  )}
+                </div>
+
+                {/* Model Metrics */}
+                <div className="space-y-2">
+                  <h4 className="text-sm font-medium text-muted-foreground">Expected Performance</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    {selectedModel.expectedReturn && (
+                      <div className="bg-white p-2 rounded border border-slate-100 text-center">
+                        <div className="text-xs text-muted-foreground">Return</div>
+                        <div className="font-bold text-green-700">{Number(selectedModel.expectedReturn).toFixed(1)}%</div>
+                      </div>
+                    )}
+                    {selectedModel.yield && (
+                      <div className="bg-white p-2 rounded border border-slate-100 text-center">
+                        <div className="text-xs text-muted-foreground">Yield</div>
+                        <div className="font-bold text-primary">{Number(selectedModel.yield).toFixed(1)}%</div>
+                      </div>
+                    )}
+                    {selectedModel.sharpe && (
+                      <div className="bg-white p-2 rounded border border-slate-100 text-center">
+                        <div className="text-xs text-muted-foreground">Sharpe</div>
+                        <div className="font-bold text-slate-700">{Number(selectedModel.sharpe).toFixed(1)}</div>
+                      </div>
+                    )}
+                    <div className="bg-white p-2 rounded border border-slate-100 text-center">
+                      <div className="text-xs text-muted-foreground">Risk</div>
+                      <div className="font-bold text-amber-600">Level {selectedModel.riskLevel}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Suitability Flag */}
+                <div className="flex items-center gap-2 p-2 rounded bg-green-50 border border-green-100 text-green-800 text-xs">
+                  <CheckCircle2 className="size-4" />
+                  <span>Suitability Check Passed</span>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground text-center">Select a model to view allocation details</p>
+            )}
 
           </CardContent>
         </Card>
