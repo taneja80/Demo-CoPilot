@@ -1,0 +1,209 @@
+# AI Adviser Co‑Pilot — Sales Enablement for Exclusive Financial Advisers
+
+This canvas is a **conceptual mockup and design blueprint** for the **AI Adviser Co‑Pilot**, an AI‑enabled adviser solution embedded within a funds transaction platform and designed specifically for **exclusive financial advisers**. It is structured around **four core adviser workflows**:
+
+1. Portfolio Health Check
+2. Portfolio Builder
+3. Pre‑Meeting Checks & Pitch Creation
+4. Next Best Actions (NBA) / Recommendations
+
+The goal is to translate advanced AI capabilities into **fast, explainable, and compliant adviser actions**.
+
+---
+
+## 1. Design philosophy (AI Adviser Co‑Pilot for exclusive advisers)
+
+Borrowed from leading robo‑advisers and AI sales tools:
+
+* **Card‑first layout**: insights surfaced as ranked, scannable cards
+* **Explainability over black box**: every AI output shows “Why?”
+* **One‑click to action**: insight → pitch → transaction
+* **Advisor in control**: AI suggests, adviser decides
+* **Compliance‑embedded UX**: guardrails, not after‑the‑fact checks
+
+---
+
+## 2. Global layout (applies to all screens)
+
+**Header**
+Client search (name / ID / natural language), alerts, advisor profile
+
+**Left rail**
+Clients | Health Check | Builder | Meetings | NBA Queue
+
+**Persistent right panel (Client Context)**
+
+* Client name, age, AUM
+* Risk profile & horizon
+* Top 5 holdings
+* Last interaction & open actions
+
+> Rationale: advisers never lose client context while navigating tools.
+
+---
+
+## 3. Portfolio Health Check (Primary landing view)
+
+**Purpose:** Immediate portfolio diagnosis and action prioritization.
+
+### Visual structure
+
+* **Top KPI strip** (tiles): AUM | YTD | Volatility | Risk score | Cash %
+* **Allocation donut**: Asset class vs target
+* **Drift table**: Target vs Actual with R/Y/G indicators
+* **Risk diagnostics**: concentration, drawdown sensitivity
+
+### AI Insight Cards (most important element)
+
+Each card contains:
+
+* Issue or opportunity (e.g., “Equity overweight vs profile”)
+* Recommended action
+* Expected impact (risk / return / suitability)
+* Confidence score
+* CTA: *Create proposal*, *Rebalance*, *Schedule call*
+
+### Advisor value
+
+Replaces manual portfolio review with a **30‑second health scan**.
+
+---
+
+## 4. Portfolio Builder (Guided construction)
+
+**Purpose:** Co‑create suitable portfolios aligned to house view and client goals.
+
+### Layout
+
+**Left:** Inputs
+
+* Risk slider
+* Horizon
+* Objective (growth / income / balanced / ESG)
+* Investment amount
+
+**Center:** Model selection
+
+* Grid of house model portfolios (risk × horizon)
+
+**Right:** AI‑generated proposal
+
+* Fund‑level allocation
+* Rationale (client‑friendly)
+* Expected volatility & return band
+* Fee impact
+
+### Advanced interactions
+
+* Swap funds → see delta impact
+* Stress scenarios (rates up, equity drawdown)
+* Compliance flag if suitability breached
+
+---
+
+## 5. Pre‑Meeting Checks & Pitch Creation
+
+**Purpose:** Make every adviser meeting “AI‑prepared”.
+
+### Pre‑meeting briefing (auto‑generated)
+
+* Portfolio changes since last meeting
+* Missed opportunities / risks
+* Life‑event or cash‑flow signals
+* Suggested talking points
+
+### Pitch Composer
+
+* Auto‑generated structure:
+
+  1. Client situation
+  2. Key insight
+  3. Recommendation
+  4. Rationale
+  5. Next steps
+
+* Live preview: email / PDF / slide deck
+
+* Tone selector (formal / conversational)
+
+* Mandatory compliance blocks auto‑inserted
+
+> One‑click creation of a **5‑slide client deck**.
+
+---
+
+## 6. Next Best Actions (NBA) – Adviser Work Queue
+
+**Purpose:** Daily prioritization of adviser effort.
+
+### Ranked client list
+
+Each row shows:
+
+* Client name & AUM
+* Recommended action
+* Short AI reasoning (2 lines)
+* Expected uplift
+* Urgency badge
+
+### Action detail panel
+
+* Suggested script
+* Best channel & timing
+* Supporting research snippet
+* Confidence & drivers
+
+### Bulk actions
+
+* Schedule outreach
+* Assign to RM
+* Export to calendar
+
+---
+
+## 7. Explainability & trust layer (critical)
+
+For every AI output:
+
+* “Why this recommendation?” link
+* Inputs used (holdings, risk profile, market view)
+* Model confidence band
+* House‑view alignment indicator
+
+This is essential for **advisor adoption and regulator comfort**.
+
+---
+
+## 8. Microcopy examples
+
+* *“Portfolio drift detected: Equity exposure +6% vs target.”*
+* *“Recommended action: Rebalance to reduce volatility by ~1.2%.”*
+* *“Suggested client message: Since our last review, markets moved your portfolio away from your original risk profile…”*
+
+---
+
+## 9. KPIs this solution should move
+
+* Adviser prep time per meeting ↓
+* Conversion rate on recommendations ↑
+* AUM per adviser ↑
+* Usage of model portfolios ↑
+* Compliance rework ↓
+
+---
+
+## 10. Next step — Clickable Figma Wireframes (confirmed)
+
+1. **Clickable Figma wireframes** for all four modules
+2. **High‑fidelity web mockup** (React‑style screens with sample data)
+3. **Executive pitch deck** (8–10 slides) for business & compliance stakeholders
+
+---
+
+### Clarifying questions (optional but useful)
+
+* Who is the primary buyer: distributor head, adviser, or CIO office?
+* Is this positioned as “AI co‑pilot” or “digital adviser assistant”?
+* Any strict regulatory constraints we should assume (e.g., suitability rules, model‑only selling)?
+
+Once you answer, I can immediately translate this into **visual screens or a stakeholder‑ready artifact**.
