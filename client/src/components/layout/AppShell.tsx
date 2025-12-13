@@ -1,0 +1,213 @@
+import React from 'react';
+import { Link, useLocation } from 'wouter';
+import { 
+  LayoutDashboard, 
+  PieChart, 
+  Briefcase, 
+  Calendar, 
+  ListTodo, 
+  Search, 
+  Bell, 
+  User, 
+  TrendingUp, 
+  AlertCircle,
+  Clock,
+  ChevronRight
+} from 'lucide-react';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
+
+interface AppShellProps {
+  children: React.ReactNode;
+}
+
+export default function AppShell({ children }: AppShellProps) {
+  const [location] = useLocation();
+
+  const navigation = [
+    { name: 'Health Check', icon: LayoutDashboard, href: '/' },
+    { name: 'Portfolio Builder', icon: PieChart, href: '/builder' },
+    { name: 'Pre-Meeting', icon: Calendar, href: '/meeting' },
+    { name: 'NBA Queue', icon: ListTodo, href: '/nba' },
+  ];
+
+  const clientContext = {
+    name: 'Eleanor Sterling',
+    age: 64,
+    aum: '$4.2M',
+    riskProfile: 'Balanced Growth (Tier 3)',
+    horizon: '15+ Years (Legacy)',
+    holdings: [
+      { name: 'Vanguard Total Stock', pct: 35 },
+      { name: 'BlackRock Global Alloc', pct: 20 },
+      { name: 'IShares Core Bond', pct: 15 },
+      { name: 'Alt/Private Equity', pct: 10 },
+      { name: 'Cash', pct: 20 },
+    ],
+    lastInteraction: 'Phone Call (2 weeks ago)',
+    openActions: 2
+  };
+
+  return (
+    <div className="flex h-screen w-full bg-background overflow-hidden">
+      {/* Left Rail */}
+      <aside className="w-64 flex-shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground flex flex-col">
+        <div className="h-16 flex items-center px-6 border-b border-sidebar-border/50">
+          <div className="flex items-center gap-2">
+            <div className="size-8 rounded bg-gradient-to-br from-sidebar-primary to-orange-400 flex items-center justify-center text-white font-bold font-serif">
+              A
+            </div>
+            <span className="font-serif font-semibold text-lg tracking-tight">Adviser Co-Pilot</span>
+          </div>
+        </div>
+
+        <nav className="flex-1 p-4 space-y-1">
+          <div className="mb-4 px-2 text-xs font-medium text-sidebar-foreground/50 uppercase tracking-wider">
+            Workflows
+          </div>
+          {navigation.map((item) => {
+            const isActive = location === item.href;
+            return (
+              <Link key={item.name} href={item.href}>
+                <div 
+                  className={`
+                    flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium cursor-pointer transition-colors
+                    ${isActive 
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm' 
+                      : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
+                    }
+                  `}
+                >
+                  <item.icon className={`size-4 ${isActive ? 'text-sidebar-primary' : ''}`} />
+                  {item.name}
+                </div>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-sidebar-border/50">
+          <div className="flex items-center gap-3">
+            <Avatar className="size-9 border border-sidebar-border">
+              <AvatarImage src="https://github.com/shadcn.png" />
+              <AvatarFallback>JD</AvatarFallback>
+            </Avatar>
+            <div className="flex flex-col">
+              <span className="text-sm font-medium">James Dalton</span>
+              <span className="text-xs text-sidebar-foreground/60">Senior Partner</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Header */}
+        <header className="h-16 border-b border-border bg-card flex items-center justify-between px-6 sticky top-0 z-10">
+          <div className="w-96 relative">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <Input 
+              placeholder="Search clients, accounts, or ask AI..." 
+              className="pl-9 bg-muted/30 border-none focus-visible:ring-1 focus-visible:ring-sidebar-primary" 
+            />
+          </div>
+          
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" className="relative text-muted-foreground hover:text-primary">
+              <Bell className="size-5" />
+              <span className="absolute top-2 right-2 size-2 bg-destructive rounded-full border-2 border-card" />
+            </Button>
+          </div>
+        </header>
+
+        {/* Scrollable Content */}
+        <main className="flex-1 overflow-y-auto p-6 bg-muted/10">
+          {children}
+        </main>
+      </div>
+
+      {/* Persistent Right Panel (Client Context) */}
+      <aside className="w-80 flex-shrink-0 border-l border-border bg-card flex flex-col overflow-y-auto">
+        <div className="p-6 border-b border-border">
+          <div className="flex items-start justify-between mb-4">
+            <Avatar className="size-16 border-2 border-border shadow-sm">
+              <AvatarFallback className="bg-primary text-primary-foreground text-xl font-serif">ES</AvatarFallback>
+            </Avatar>
+            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+              Active
+            </Badge>
+          </div>
+          <h2 className="text-xl font-serif font-bold text-primary">{clientContext.name}</h2>
+          <div className="text-sm text-muted-foreground mt-1">ID: #8829-XJ • {clientContext.age} years old</div>
+          
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Total AUM</div>
+              <div className="text-xl font-bold text-primary">{clientContext.aum}</div>
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Risk Score</div>
+              <div className="text-xl font-bold text-primary">65<span className="text-sm text-muted-foreground font-normal">/100</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-6">
+          <div>
+            <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+              <TrendingUp className="size-4 text-primary" />
+              Profile & Strategy
+            </h3>
+            <div className="space-y-3">
+              <div className="p-3 bg-muted/30 rounded-lg text-sm border border-border/50">
+                <span className="text-muted-foreground block text-xs mb-0.5">Risk Profile</span>
+                <span className="font-medium">{clientContext.riskProfile}</span>
+              </div>
+              <div className="p-3 bg-muted/30 rounded-lg text-sm border border-border/50">
+                <span className="text-muted-foreground block text-xs mb-0.5">Time Horizon</span>
+                <span className="font-medium">{clientContext.horizon}</span>
+              </div>
+            </div>
+          </div>
+
+          <Separator />
+
+          <div>
+            <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+              <PieChart className="size-4 text-primary" />
+              Top Holdings
+            </h3>
+            <div className="space-y-2">
+              {clientContext.holdings.map((h, i) => (
+                <div key={i} className="flex justify-between items-center text-sm">
+                  <span className="text-muted-foreground truncate w-40" title={h.name}>{h.name}</span>
+                  <span className="font-medium">{h.pct}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <Separator />
+
+          <div>
+            <h3 className="text-sm font-medium mb-3 flex items-center gap-2">
+              <AlertCircle className="size-4 text-primary" />
+              Open Actions
+            </h3>
+            <div className="space-y-2">
+              <div className="p-3 border border-amber-100 bg-amber-50/50 rounded-lg">
+                <div className="text-xs font-bold text-amber-700 mb-1 flex items-center gap-1.5">
+                  <Clock className="size-3" /> Due Soon
+                </div>
+                <p className="text-sm text-amber-900 leading-snug">Annual suitability review pending sign-off.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}
