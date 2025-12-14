@@ -23,13 +23,20 @@ Do not rely on Fine-Tuning for knowledge. Use **RAG** to inject your internal do
 
 Financial documents are heavy on tables and charts. Standard vectorization often breaks them.
 
-### Strategy A: PDFs with Tables & Charts (The "Smart Ingestion" Path)
-Standard text extraction destroys tables. Use **Azure AI Document Intelligence** (Layout Model).
--   **Tables**: The Layout model extracts tables as structure (Markdown or HTML). Embed the *Markdown representation* of the table, not just the raw text. This preserves row/column relationships so the LLM understands "Revenue in 2023" vs "Revenue in 2022".
--   **Charts/Images**:
-    1.  Use specific extraction crop for the image/chart area.
-    2.  Pass the image to **GPT-4o** (multimodal) with the prompt: *"Describe this chart in detail. Mention the trend, the peak value, and the final value."*
-    3.  Embed the **generated text description** alongside the document. This allows users to search "Funds that went up in Q3" and match the chart description.
+### Strategy A: PDFs with Charts & Image-based Tables (The "Multimodal" Path)
+
+Since your charts and tables are pasted as **images**, standard text extraction will fail or produce garbage.
+
+**The Solution: Visual Ingestion Pipeline**
+
+1.  **Detection**: Use **Azure AI Document Intelligence** (Layout Model). It provides bounding boxes for "figures" (images/charts) on the page.
+2.  **Cropping**: Write a script (Python Function App) to crop these specific areas from the PDF page based on the bounding boxes.
+3.  **Vision-to-Text (The 'Describer')**:
+    -   Send the cropped image to **GPT-4o**.
+    -   **Prompt for Charts**: *"Describe this financial chart in detail. Include the X/Y axes labels, the trend direction, the peak value, and the final value."*
+    -   **Prompt for Tables (Images)**: *"Transcribe this table image into a Markdown table structure. Do not summarize; extract the data exactly."*
+4.  **Ingestion**: Save this generated text description/transcription into the Azure AI Search index as a new field (`image_description`) or append it to the `content` field.
+5.  **Result**: When a user asks "What was the Q3 return?", the vector search matches the *transcribed markdown* of the table image.
 
 ### Strategy B: Structured Data (Excel/CSV)
 If you can get raw data (Excel/CSV) from the portfolio team, **use it**. It is cleaner than PDF extraction.
