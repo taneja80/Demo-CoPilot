@@ -19,7 +19,28 @@ Do not rely on Fine-Tuning for knowledge. Use **RAG** to inject your internal do
 2.  **Hybrid Search**: Enable "Hybrid + Semantic" search in Azure AI Search. This combines keyword matching (BM25) with vector similarity (embeddings), which is crucial for financial terms (e.g., "bullish" vs. "bearish").
 3.  **Citations**: Use Azure OpenAI's "Add your data" extension enables automatic citation. The model will return `[doc1]` references in the response, which is mandatory for compliance.
 
-## 2. To Fine-Tune or Not?
+## 2. Handling Complex Data (Tables, Charts, Excel)
+
+Financial documents are heavy on tables and charts. Standard vectorization often breaks them.
+
+### Strategy A: PDFs with Tables & Charts (The "Smart Ingestion" Path)
+Standard text extraction destroys tables. Use **Azure AI Document Intelligence** (Layout Model).
+-   **Tables**: The Layout model extracts tables as structure (Markdown or HTML). Embed the *Markdown representation* of the table, not just the raw text. This preserves row/column relationships so the LLM understands "Revenue in 2023" vs "Revenue in 2022".
+-   **Charts/Images**:
+    1.  Use specific extraction crop for the image/chart area.
+    2.  Pass the image to **GPT-4o** (multimodal) with the prompt: *"Describe this chart in detail. Mention the trend, the peak value, and the final value."*
+    3.  Embed the **generated text description** alongside the document. This allows users to search "Funds that went up in Q3" and match the chart description.
+
+### Strategy B: Structured Data (Excel/CSV)
+If you can get raw data (Excel/CSV) from the portfolio team, **use it**. It is cleaner than PDF extraction.
+-   **Do not vector search raw CSV rows** (inefficient).
+-   **Approach 1 (Text-to-SQL / Agentic)**: Load the CSV into a SQL DB. Give the LLM access to the schema. When a user asks "Compare Fund A and B", the LLM writes a SQL query to get the exact numbers. This is 100% accurate compared to RAG.
+-   **Approach 2 (Narrative)**: Write a script to convert rows into sentences.
+    -   *Input*: `{ Fund: "Growth", Return: "5%", Risk: "High" }`
+    -   *Output*: "The Growth Fund had a 5% return with a High risk profile."
+    -   Embed these sentences. This works well for hybrid search.
+
+## 3. To Fine-Tune or Not?
 
 **Recommendation: Do NOT Fine-Tune initially.**
 
@@ -27,7 +48,7 @@ Do not rely on Fine-Tuning for knowledge. Use **RAG** to inject your internal do
 -   **When to Fine-Tune?** Only if Prompt Engineering fails to capture the "Voice of Manulife/Adviser" or if you need to reduce token costs by removing long instructions.
 -   **Better Alternative**: **Few-Shot Prompting**. Include 3-5 examples of "Perfect Responses" in your system prompt. This usually achieves 90% of the benefit of fine-tuning with zero training cost.
 
-## 3. Prompt Engineering for "Simple & Local" Advice
+## 4. Prompt Engineering for "Simple & Local" Advice
 
 To ensure outputs are jargon-free and relevant to the Philippines (PH) context, use a structured System Prompt.
 
@@ -45,13 +66,13 @@ Define a strict persona in your System Message:
 1.  **No Advice**: "You are an assistant, not a financial adviser. Do not give direct financial advice (e.g., 'You must buy this'). Instead, say 'This fund typically suits investors who...'."
 2.  **Source Grounding**: "Answer ONLY using the provided context. If the answer is not in the documents, state 'I do not have information on that in the current research'."
 
-## 4. Specific "Philippines Context" Suggestions
+## 5. Specific "Philippines Context" Suggestions
 
 -   **Currency**: Always ensure default handling of PHP vs USD.
 -   **Local Benchmarks**: When discussing performance, reference PSEi (Philippine Stock Exchange Index) for local equities context.
 -   **Regulations**: Ingest documents related to **BSP (Bangko Sentral ng Pilipinas)** and **IC (Insurance Commission)** regulations so the AI checks compliance against local rules.
 
-## 5. Development Roadmap (Azure)
+## 6. Development Roadmap (Azure)
 
 1.  **Phase 1: Ingestion Pipeline**
     -   Set up Azure AI Search.
@@ -67,7 +88,7 @@ Define a strict persona in your System Message:
     -   Deploy as a private web app (App Service) with Entra ID authentication.
     -   Launch to a pilot group of 10 advisers.
 
-## 6. Sample System Prompt
+## 7. Sample System Prompt
 
 ```text
 You are a helpful assistant for wealth advisers in the Philippines.
