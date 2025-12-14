@@ -1,0 +1,63 @@
+# Manulife iFunds Advisor Pilot - Technical Specification v1.0
+
+## 1. Executive Summary
+The iFunds Advisor Pilot is a **"Bionic Advisor"** platform designed to augment financial advisors with AI-driven insights. It focuses on four key pillars:
+1.  **Prioritization:** Identifying who to call and why (Next Best Action).
+2.  **Diagnostics:** Explaining portfolio performance and drift (Health Check).
+3.  **Strategy:** Building portfolios aligned with Manulife's House View (MAST Builder).
+4.  **Execution:** Generating compliant, personalized pitches instantly.
+
+## 2. System Architecture
+
+### Frontend (POC Phase)
+*   **Framework:** Streamlit (Python).
+*   **Styling:** Custom CSS injection mimicking "Consumer App Density" (Tailwind-like).
+*   **Visuals:** Plotly for interactive charts (Performance, Projections).
+
+### Backend Logic (Target State)
+*   **API Layer:** FastAPI (Python).
+*   **Data Integration:**
+    *   **Structured:** Client Holdings, Transactions (SQL/EDL).
+    *   **Unstructured:** Fund Factsheets, Market Commentary (Vector DB/SharePoint).
+*   **AI Engine:** Azure OpenAI (GPT-4) for generating script rationale and "Why" explanations.
+
+## 3. Module Breakdown
+
+### A. Dashboard & Next Best Action (NBA)
+*   **Prioritization Engine:**
+    *   `Urgency Score` = (Churn Probability * Value at Risk) + (Upsell Probability * Potential Revenue).
+    *   **Triggers:** Large withdrawals (>10% AUM), Recurring deposit stops, High page view count.
+*   **UI:** Masonry card layout with "Traffic Light" urgency indicators.
+
+### B. Portfolio Health Check
+*   **Drift Logic:** Compare `Current Weight` vs. `MAST Target Weight`.
+    *   Threshold: If drift > ±10%, trigger Alert.
+*   **Attribution Analysis (The "Why"):**
+    *   Calculate **Cash Drag** (Return diff between Cash and Benchmark).
+    *   Calculate **Concentration Risk** (HHI Index of sector exposure).
+    *   Display these as "Root Causes" for underperformance.
+
+### C. Portfolio Builder (MAST)
+*   **Core Logic:** 3x3 Grid (Risk x Horizon).
+    *   Inputs: Risk (1-5), Horizon (Short/Med/Long).
+    *   Output: Pre-defined "Model Portfolios" (e.g., Option 5: Stable Income).
+*   **Flex-Edit Mode:**
+    *   Advisors can adjust weights ±15% from the model.
+    *   Constraint: Total must equal 100%.
+*   **Transition Logic:**
+    *   `New Money`: Buy orders only.
+    *   `Rebalance`: Sell X, Buy Y to match target % (Tax implications flagged).
+
+### D. Pitch Prep
+*   **GenAI Role:**
+    *   Input: Selected Portfolio Strategy + Client Context (Name, Risk).
+    *   Output: 3-paragraph script (Opening, Rationale, Close).
+*   **Compliance:**
+    *   **Hard-coded Guardrails:** Disclaimers (PDIC, Past Performance) are injected and cannot be edited by the user.
+*   **Roleplay Mode:**
+    *   Advisor records voice -> STT (Speech to Text) -> LLM Critique -> TTS (Text to Speech) response.
+
+## 4. Key Metrics
+*   **Sharpe Ratio:** Risk-adjusted return measure.
+*   **Alpha:** Excess return vs. Benchmark.
+*   **Max Drawdown:** Largest peak-to-trough decline (Risk measure).

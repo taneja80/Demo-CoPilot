@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manulife iFunds Advisor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        manulife: {
+                            50: '#F0FDF4',
+                            100: '#DCFCE7',
+                            500: '#10B981', // Brand Green Approx
+                            600: '#059669', // Darker Green
+                            800: '#064E3B', // Sidebar
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #F8FAFC; }
+        .glass-card { background: white; border: 1px solid #E2E8F0; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-radius: 12px; }
+        .nav-item:hover { background-color: rgba(255,255,255,0.1); }
+        .grid-active { border: 2px solid #10B981; background-color: #ECFDF5; box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2); }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-slate-800">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-manulife-800 text-white flex flex-col flex-shrink-0">
+        <div class="h-16 flex items-center px-6 font-bold text-xl tracking-tight">
+            <i class="fa-solid fa-leaf text-manulife-500 mr-2"></i> iFunds Advisor
+        </div>
+        
+        <nav class="flex-1 px-3 py-4 space-y-2">
+            <a href="#" class="flex items-center px-4 py-3 bg-manulife-600 rounded-lg shadow-sm transition-all">
+                <i class="fa-solid fa-gauge-high w-6"></i> <span class="font-medium">Dashboard (NBA)</span>
+            </a>
+            <a href="#" class="flex items-center px-4 py-3 text-slate-300 nav-item rounded-lg transition-all">
+                <i class="fa-solid fa-heart-pulse w-6"></i> <span class="font-medium">Health Check</span>
+            </a>
+            <a href="#" class="flex items-center px-4 py-3 text-slate-300 nav-item rounded-lg transition-all">
+                <i class="fa-solid fa-layer-group w-6"></i> <span class="font-medium">Portfolio Builder</span>
+            </a>
+            <a href="#" class="flex items-center px-4 py-3 text-slate-300 nav-item rounded-lg transition-all">
+                <i class="fa-solid fa-file-signature w-6"></i> <span class="font-medium">Pitch Prep</span>
+            </a>
+        </nav>
+
+        <!-- DORA AI -->
+        <div class="p-4 bg-manulife-900 mx-3 mb-4 rounded-xl border border-manulife-600">
+            <div class="flex items-center mb-2">
+                <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse mr-2"></div>
+                <span class="text-xs font-bold uppercase text-green-400">DORA AI Online</span>
+            </div>
+            <p class="text-xs text-slate-400 mb-3">Ask about funds, markets, or client history.</p>
+            <div class="relative">
+                <input type="text" placeholder="Ask DORA..." class="w-full bg-slate-800 text-sm px-3 py-2 rounded border border-slate-700 focus:outline-none focus:border-green-500">
+                <i class="fa-solid fa-paper-plane absolute right-3 top-2.5 text-slate-500 text-xs"></i>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CANVAS -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto relative">
+        <!-- HEADER -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-8 sticky top-0 z-10">
+            <div class="flex items-center text-slate-400">
+                <i class="fa-solid fa-search mr-3"></i>
+                <input type="text" placeholder="Search client, ISIN, or research..." class="bg-transparent focus:outline-none text-sm w-96 text-slate-700">
+            </div>
+            <div class="flex items-center space-x-4">
+                <button class="relative text-slate-400 hover:text-slate-600">
+                    <i class="fa-regular fa-bell text-lg"></i>
+                    <span class="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                </button>
+                <img src="https://ui-avatars.com/api/?name=Abhishek&background=064E3B&color=fff" class="w-8 h-8 rounded-full border border-slate-200">
+            </div>
+        </header>
+
+        <!-- CONTENT: DASHBOARD -->
+        <div class="p-8 max-w-7xl mx-auto w-full">
+            
+            <!-- KPI ROW -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="glass-card p-6">
+                    <p class="text-xs font-bold text-slate-400 uppercase">Total AUM</p>
+                    <div class="flex items-end justify-between mt-1">
+                        <h2 class="text-2xl font-bold text-slate-800">₱450.5M</h2>
+                        <span class="text-xs font-bold text-manulife-600 bg-manulife-50 px-2 py-1 rounded">+2.1% YTD</span>
+                    </div>
+                </div>
+                <div class="glass-card p-6">
+                    <p class="text-xs font-bold text-slate-400 uppercase">At-Risk Clients</p>
+                    <div class="flex items-end justify-between mt-1">
+                        <h2 class="text-2xl font-bold text-slate-800">3</h2>
+                        <span class="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded">High Urgency</span>
+                    </div>
+                </div>
+                <div class="glass-card p-6">
+                    <p class="text-xs font-bold text-slate-400 uppercase">Pipeline Value</p>
+                    <div class="flex items-end justify-between mt-1">
+                        <h2 class="text-2xl font-bold text-slate-800">₱12.5M</h2>
+                        <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">5 Opps</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION TITLE -->
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-lg font-bold text-slate-800">Next Best Actions (Priority)</h3>
+                <button class="text-sm text-manulife-600 font-semibold hover:underline">View All Tasks</button>
+            </div>
+
+            <!-- NBA CARD 1 (CHURN) -->
+            <div class="glass-card p-6 mb-6 flex flex-col md:flex-row gap-6 relative overflow-hidden group hover:border-manulife-500 transition-all">
+                <!-- Left Stripe for Risk -->
+                <div class="absolute left-0 top-0 bottom-0 w-1 bg-red-500"></div>
+
+                <!-- Avatar -->
+                <div class="flex-shrink-0">
+                    <img src="https://ui-avatars.com/api/?name=Maria+Santos&background=fee2e2&color=991b1b&size=128" class="w-16 h-16 rounded-full">
+                </div>
+
+                <!-- Content -->
+                <div class="flex-1">
+                    <div class="flex items-center gap-3 mb-1">
+                        <h4 class="text-lg font-bold text-slate-900">Maria Santos</h4>
+                        <span class="text-xs font-bold text-slate-500 border border-slate-200 px-2 rounded">Platinum</span>
+                        <span class="text-xs font-bold text-red-700 bg-red-100 px-2 py-0.5 rounded-full flex items-center">
+                            <i class="fa-solid fa-triangle-exclamation mr-1"></i> Churn Risk (95/100)
+                        </span>
+                    </div>
+                    
+                    <p class="text-sm text-slate-500 mb-3">
+                        <span class="font-semibold text-slate-700">Trigger:</span> Large withdrawal (₱500k) detected yesterday.
+                    </p>
+                    
+                    <!-- AI Insight Box -->
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 mb-3">
+                        <p class="text-sm text-slate-600 italic">
+                            <i class="fa-solid fa-robot text-manulife-500 mr-2"></i>
+                            "Withdrawal leaves portfolio 15% underweight in Fixed Income. Recommending <b>Stable Income Fund</b> to lock in 5% yield."
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex flex-col gap-2 justify-center min-w-[140px]">
+                    <button class="bg-manulife-600 hover:bg-manulife-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition-all">
+                        <i class="fa-solid fa-phone mr-2"></i> Call Now
+                    </button>
+                    <button class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg text-sm font-semibold transition-all">
+                        Draft Email
+                    </button>
+                </div>
+            </div>
+
+            <!-- NBA CARD 2 (UPSELL) -->
+            <div class="glass-card p-6 mb-6 flex flex-col md:flex-row gap-6 relative overflow-hidden hover:border-manulife-500 transition-all">
+                <div class="absolute left-0 top-0 bottom-0 w-1 bg-manulife-500"></div>
+
+                <div class="flex-shrink-0">
+                    <img src="https://ui-avatars.com/api/?name=Joseph+Tan&background=dcfce7&color=166534&size=128" class="w-16 h-16 rounded-full">
+                </div>
+
+                <div class="flex-1">
+                    <div class="flex items-center gap-3 mb-1">
+                        <h4 class="text-lg font-bold text-slate-900">Joseph Tan</h4>
+                        <span class="text-xs font-bold text-slate-500 border border-slate-200 px-2 rounded">Gold</span>
+                        <span class="text-xs font-bold text-manulife-700 bg-manulife-100 px-2 py-0.5 rounded-full">
+                            Upsell Opportunity (82/100)
+                        </span>
+                    </div>
+                    <p class="text-sm text-slate-500 mb-3">
+                        <span class="font-semibold text-slate-700">Trigger:</span> Viewed "Global Clean Energy" fund 4x.
+                    </p>
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                        <p class="text-sm text-slate-600 italic">
+                            <i class="fa-solid fa-robot text-manulife-500 mr-2"></i>
+                            "Client has 20% uninvested cash. Propose <b>Global Thematic Fund</b> to align with his research interests."
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2 justify-center min-w-[140px]">
+                    <button class="bg-manulife-600 hover:bg-manulife-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition-all">
+                        Build Proposal
+                    </button>
+                    <button class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2 rounded-lg text-sm font-semibold">
+                        WhatsApp
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- RIGHT RAIL (CLIENT CONTEXT) -->
+    <aside class="w-80 bg-white border-l border-slate-200 p-6 hidden xl:block overflow-y-auto">
+        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-6">Active Context</h4>
+        
+        <div class="text-center mb-8">
+            <h2 class="text-xl font-bold text-slate-900">Maria Santos</h2>
+            <p class="text-sm text-slate-500">Platinum Tier</p>
+            
+            <div class="flex justify-center gap-4 mt-4">
+                <div class="text-center">
+                    <div class="text-lg font-bold text-slate-800">Mod</div>
+                    <div class="text-xs text-slate-400">Risk</div>
+                </div>
+                <div class="w-px bg-slate-200 h-8"></div>
+                <div class="text-center">
+                    <div class="text-lg font-bold text-slate-800">3-7y</div>
+                    <div class="text-xs text-slate-400">Horizon</div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="border-slate-100 my-6">
+
+        <h5 class="text-sm font-bold text-slate-700 mb-4">Top Holdings</h5>
+        <div class="space-y-4">
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-slate-600">Money Market</span>
+                    <span class="font-bold text-slate-800">60%</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2">
+                    <div class="bg-blue-500 h-2 rounded-full" style="width: 60%"></div>
+                </div>
+            </div>
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-slate-600">Stable Income</span>
+                    <span class="font-bold text-slate-800">25%</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2">
+                    <div class="bg-manulife-500 h-2 rounded-full" style="width: 25%"></div>
+                </div>
+            </div>
+        </div>
+
+        <hr class="border-slate-100 my-6">
+        
+        <h5 class="text-sm font-bold text-slate-700 mb-4">Recent Signals</h5>
+        <div class="space-y-3">
+            <div class="flex items-start gap-3">
+                <div class="bg-red-100 text-red-600 rounded p-1.5 mt-0.5">
+                    <i class="fa-solid fa-arrow-down text-xs"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-slate-800">Large Withdrawal</p>
+                    <p class="text-xs text-slate-500">₱500,000 to BPI • Yesterday</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <div class="bg-blue-100 text-blue-600 rounded p-1.5 mt-0.5">
+                    <i class="fa-solid fa-eye text-xs"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-bold text-slate-800">Viewed Factsheet</p>
+                    <p class="text-xs text-slate-500">Global Bond Fund • 2 days ago</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+</body>
+</html>

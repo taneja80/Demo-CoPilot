@@ -3,11 +3,15 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { FinancialEngine } from "../shared/financial-engine";
 import { insertClientSchema, insertPortfolioSchema, insertHoldingSchema, insertInsightSchema, insertActionSchema, insertMastModelSchema, insertGoalSchema, insertPensionProfileSchema, insertPeraAccountSchema, insertRiskProfileSchema } from "../shared/schema";
+import { registerDoraRoutes } from "./dora";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  // DORA Routes
+  registerDoraRoutes(app);
 
   // Clients
   app.get("/api/clients", async (req, res) => {

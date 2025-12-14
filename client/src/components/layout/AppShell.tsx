@@ -20,6 +20,7 @@ import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { api } from '@/lib/api';
+import { DoraChat } from '../DoraChat';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -45,6 +46,7 @@ export default function AppShell({ children }: AppShellProps) {
   });
 
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [isDoraOpen, setIsDoraOpen] = useState(false);
 
   // Initialize selection from URL param or default to first client
   useEffect(() => {
@@ -138,7 +140,21 @@ export default function AppShell({ children }: AppShellProps) {
               </Link>
             );
           })}
+
+          <div className="pt-4 mt-4 border-t border-sidebar-border/50">
+            <div
+              onClick={() => setIsDoraOpen(true)}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium cursor-pointer transition-colors text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground group"
+            >
+              <div className="size-4 rounded bg-purple-100/20 text-purple-400 group-hover:text-purple-300 flex items-center justify-center">
+                <Search className="size-3" />
+              </div>
+              DORA Research
+            </div>
+          </div>
         </nav>
+
+        <DoraChat isOpen={isDoraOpen} onClose={() => setIsDoraOpen(false)} />
 
         <div className="p-4 border-t border-sidebar-border/50">
           <div className="flex items-center gap-3">

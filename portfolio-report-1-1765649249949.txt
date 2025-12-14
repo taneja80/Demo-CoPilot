@@ -1,0 +1,26 @@
+
+PORTFOLIO HEALTH CHECK REPORT
+=============================
+Client: 1
+Generated: 14/12/2025, 2:07:29 am
+
+PORTFOLIO SUMMARY
+-----------------
+Total AUM: ₱15,000,000
+YTD Return: 7.25%
+Volatility: 9.50%
+Sharpe Ratio: 1.05
+Max Drawdown: -8.50%
+
+HOLDINGS
+--------
+Global Equity Feeder: ₱8,250,000 (55.00%)
+Manulife Bond Fund: ₱4,500,000 (30.00%)
+Real Estate Basket: ₱1,050,000 (7.00%)
+High Yield Cash: ₱1,200,000 (8.00%)
+
+BIONIC INSIGHTS
+---------------
+[CRITICAL] Equity Overweight Detected: Your equity allocation has drifted 5% above target due to recent market rally. Consider rebalancing.
+[HIGH] Tax-Loss Harvesting Opportunity: International Equity holding shows unrealized loss of ~₱120,000. Consider harvesting for tax benefits.
+            
