@@ -1,18 +1,20 @@
 # AI Adviser Copilot - Demo Guide
 
 This guide describes how to set up and run the AI Adviser Copilot for demo purposes.
+It is compatible with **MacOS (Intel/Silicon)**, **Windows (WSL2 or PowerShell)**, and **Linux**.
 
 ## Prerequisites
 
 - **Node.js**: Version 20 or higher recommended.
 - **npm** or **yarn** or **pnpm**: Package manager.
-- **PostgreSQL**: A running PostgreSQL instance is required for the application to start, even though it currently mocks most data in memory (for development speed).
+- **PostgreSQL**: (Optional) The application runs in **In-Memory Mode** by default, so a local database is NOT required for a standard demo.
 
 ## Data & Storage Note
 
-**Important**: The application currently uses an **In-Memory Storage** implementation (`MemStorage` class in `server/storage.ts`).
-- This means **any data created or modified during the demo (e.g., new clients, potential actions) will be lost when the server is restarted.**
-- The application is pre-seeded with 5 clients, portfolios, and various scenarios for demonstration.
+**Important**: By default, the app uses **In-Memory Storage**.
+- **Zero-Setup**: You do not need to install Postgres to run the demo.
+- **Ephemeral**: Any new clients/notes created will reset when you restart the server.
+- **Seeded Data**: The app comes pre-loaded with comprehensive mock data (Maria Santos, Jose Rizal, etc.) perfect for demos.
 
 ## Installation
 
@@ -35,16 +37,15 @@ This guide describes how to set up and run the AI Adviser Copilot for demo purpo
    cp .env.example .env
    ```
 
-2. **Configure Database**:
-   Open `.env` and update the `DATABASE_URL`. The application requires a valid connection string to start, even if using memory storage.
+2. **Configure Database (Optional)**:
+   The application works out-of-the-box with the default settings (In-Memory).
+   
+   *Skipping this step is recommended for a quick demo.*
+   
+   If you want to persistence (requires Postgres):
+   Open `.env` and update the `DATABASE_URL`.
    ```env
    DATABASE_URL=postgresql://user:password@localhost:5432/ai_adviser_db
-   ```
-   *Replace `user`, `password`, and `ai_adviser_db` with your local PostgreSQL credentials.*
-
-   **Note**: If you don't have a local Postgres setup, you can spin one up easily with Docker:
-   ```bash
-   docker run --name ai-adviser-db -e POSTGRES_PASSWORD=password -e POSTGRES_DB=ai_adviser_db -p 5432:5432 -d postgres
    ```
 
 3. **Database Migration (Optional for MemStorage, but recommended)**:
