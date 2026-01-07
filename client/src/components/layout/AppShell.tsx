@@ -33,10 +33,10 @@ export default function AppShell({ children }: AppShellProps) {
   const clientIdParam = searchParams.get('clientId');
 
   const navigation = [
-    { name: 'Health Check', icon: LayoutDashboard, href: '/' },
-    { name: 'Portfolio Builder', icon: PieChart, href: '/builder' },
-    { name: 'Client Briefing', icon: Calendar, href: '/meeting' },
     { name: 'Financial Plan', icon: PiggyBank, href: '/plan' },
+    { name: 'Portfolio Builder', icon: PieChart, href: '/builder' },
+    { name: 'Health Check', icon: LayoutDashboard, href: '/' },
+    { name: 'Client Briefing', icon: Calendar, href: '/meeting' },
     { name: 'Next Best Action', icon: ListTodo, href: '/nba' },
   ];
 

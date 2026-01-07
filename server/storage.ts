@@ -179,7 +179,7 @@ export class MemStorage implements IStorage {
     // --- MAST Models (House View) ---
     this.createMastModel({
       name: "Conservative Income",
-      description: "Capital preservation with steady income stream.",
+      description: "Capital preservation with steady income stream. Ideal for emergency funds and short-term goals.",
       riskLevel: 2,
       horizon: "3-5 years",
       expectedReturn: "5.5",
@@ -188,15 +188,15 @@ export class MemStorage implements IStorage {
       allocation: { equity: 10, fixedIncome: 60, alternatives: 5, cash: 25 },
       funds: [
         { name: "Manulife Stable Fund", assetClass: "Fixed Income", weight: 60 },
-        { name: "Govt Bonds", assetClass: "Bonds", weight: 30 },
-        { name: "Money Market", assetClass: "Cash", weight: 10 }
+        { name: "Philippine Government Bonds", assetClass: "Bonds", weight: 30 },
+        { name: "PHP Money Market", assetClass: "Cash", weight: 10 }
       ],
-      aiAnalysis: "Optimal for retirees or those with short horizons."
+      aiAnalysis: "Optimal for retirees, emergency funds, or conservative investors in the Philippine market. Focuses on PHP-denominated fixed income securities for stability."
     });
 
     this.createMastModel({
       name: "Balanced Growth",
-      description: "Moderate growth with downside protection.",
+      description: "Moderate growth with downside protection. Suitable for medium-term goals like property purchase or education funding.",
       riskLevel: 5,
       horizon: "5-10 years",
       expectedReturn: "8.2",
@@ -204,16 +204,19 @@ export class MemStorage implements IStorage {
       sharpe: "1.10",
       allocation: { equity: 50, fixedIncome: 35, alternatives: 10, cash: 5 },
       funds: [
-        { name: "Global Equity Feeder", assetClass: "Equity", weight: 50 },
-        { name: "Total Return Bond", assetClass: "Fixed Income", weight: 40 },
-        { name: "Real Estate REITs", assetClass: "Alternatives", weight: 10 }
+        { name: "ASEAN Equity Fund", assetClass: "Equity", weight: 30 },
+        { name: "Global Equity Feeder", assetClass: "Equity", weight: 20 },
+        { name: "Philippine Total Return Bond", assetClass: "Fixed Income", weight: 25 },
+        { name: "Asian Corporate Bonds", assetClass: "Fixed Income", weight: 10 },
+        { name: "Philippine REITs", assetClass: "Alternatives", weight: 10 },
+        { name: "PHP Money Market", assetClass: "Cash", weight: 5 }
       ],
-      aiAnalysis: "Standard recommendation for most wealth accumulators."
+      aiAnalysis: "Standard recommendation for most wealth accumulators in Southeast Asia. Balances regional growth opportunities with stability through Philippine and Asian fixed income exposure."
     });
 
     this.createMastModel({
-      name: "Aggressive Tech-Focus",
-      description: "High conviction growth in technology sectors.",
+      name: "Aggressive Asia Growth",
+      description: "High conviction growth focusing on Asian technology and emerging markets. Suitable for long-term wealth building.",
       riskLevel: 9,
       horizon: "10+ years",
       expectedReturn: "12.5",
@@ -221,11 +224,14 @@ export class MemStorage implements IStorage {
       sharpe: "0.85",
       allocation: { equity: 85, fixedIncome: 5, alternatives: 8, cash: 2 },
       funds: [
-        { name: "Global Tech Feeder", assetClass: "Equity", weight: 70 },
-        { name: "Asia Pacific Growth", assetClass: "Equity", weight: 20 },
-        { name: "Crypto ETF", assetClass: "Alternatives", weight: 10 }
+        { name: "Asia Technology Fund", assetClass: "Equity", weight: 35 },
+        { name: "Global Tech Feeder", assetClass: "Equity", weight: 30 },
+        { name: "ASEAN Growth Fund", assetClass: "Equity", weight: 20 },
+        { name: "Emerging Asia Bonds", assetClass: "Fixed Income", weight: 5 },
+        { name: "Asian Infrastructure REITs", assetClass: "Alternatives", weight: 8 },
+        { name: "PHP Money Market", assetClass: "Cash", weight: 2 }
       ],
-      aiAnalysis: "High volatility expected, suitable for long horizons only."
+      aiAnalysis: "High volatility expected, suitable for long horizons only. Focuses on Asian growth stories including technology, infrastructure, and emerging markets. Best for investors comfortable with regional concentration risk."
     });
 
     // --- Actions for Maria Santos (Client 1) ---
@@ -590,11 +596,100 @@ export class MemStorage implements IStorage {
     this.createGoal({
       clientId: 3,
       type: "property",
-      name: "Beach House",
+      name: "Beach House in Batangas",
       targetAmount: "8000000",
       currentAmount: "1500000",
       targetDate: "2030-12-31",
       priority: "medium",
+      status: "at-risk"
+    });
+
+    // --- Philippines/Asia Specific Goals ---
+    this.createGoal({
+      clientId: 1,
+      type: "medical",
+      name: "Family Health Emergency Fund",
+      targetAmount: "2000000",
+      currentAmount: "800000",
+      targetDate: "2025-06-01",
+      priority: "high",
+      status: "at-risk"
+    });
+
+    this.createGoal({
+      clientId: 2,
+      type: "hajj",
+      name: "Hajj Pilgrimage Fund",
+      targetAmount: "1500000",
+      currentAmount: "500000",
+      targetDate: "2027-03-15",
+      priority: "high",
+      status: "on-track"
+    });
+
+    this.createGoal({
+      clientId: 4,
+      type: "wedding",
+      name: "Daughter's Wedding Fund",
+      targetAmount: "3000000",
+      currentAmount: "1200000",
+      targetDate: "2026-12-31",
+      priority: "high",
+      status: "on-track"
+    });
+
+    this.createGoal({
+      clientId: 5,
+      type: "vehicle",
+      name: "Family SUV Purchase",
+      targetAmount: "2500000",
+      currentAmount: "1000000",
+      targetDate: "2025-09-30",
+      priority: "medium",
+      status: "at-risk"
+    });
+
+    this.createGoal({
+      clientId: 1,
+      type: "home_renovation",
+      name: "House Renovation Project",
+      targetAmount: "1800000",
+      currentAmount: "600000",
+      targetDate: "2026-08-31",
+      priority: "medium",
+      status: "at-risk"
+    });
+
+    this.createGoal({
+      clientId: 3,
+      type: "migration",
+      name: "Canada Migration Fund",
+      targetAmount: "5000000",
+      currentAmount: "2000000",
+      targetDate: "2028-05-01",
+      priority: "high",
+      status: "on-track"
+    });
+
+    this.createGoal({
+      clientId: 4,
+      type: "family_support",
+      name: "Parents' Monthly Support Fund",
+      targetAmount: "1200000",
+      currentAmount: "400000",
+      targetDate: "2025-01-01",
+      priority: "high",
+      status: "at-risk"
+    });
+
+    this.createGoal({
+      clientId: 5,
+      type: "emergency",
+      name: "Emergency Fund - 12 Months Expenses",
+      targetAmount: "3600000",
+      currentAmount: "1800000",
+      targetDate: "2025-03-31",
+      priority: "high",
       status: "at-risk"
     });
 

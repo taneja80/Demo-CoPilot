@@ -15,11 +15,12 @@ function Router() {
   return (
     <AppShell>
       <Switch>
-        <Route path="/" component={HealthCheck} />
+        <Route path="/" component={FinancialPlan} />
+        <Route path="/plan" component={FinancialPlan} />
         <Route path="/builder" component={PortfolioBuilder} />
+        <Route path="/health" component={HealthCheck} />
         <Route path="/meeting" component={PreMeeting} />
         <Route path="/nba" component={NBA} />
-        <Route path="/plan" component={FinancialPlan} />
         <Route component={NotFound} />
       </Switch>
     </AppShell>

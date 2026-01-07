@@ -1,11 +1,12 @@
+import React from 'react';
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useSearch } from "wouter";
+import { useSearch, Link } from "wouter";
 import { api } from "@/lib/api";
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Target, TrendingUp, Calendar } from "lucide-react";
+import { Plus, Target, TrendingUp, Calendar, Home, Heart, Users, Plane, Car, Wrench, MapPin, HandHeart, Building, Umbrella, GraduationCap, Briefcase } from "lucide-react";
 import AddGoalDialog from "./AddGoalDialog";
 
 export default function GoalsTab() {
@@ -48,6 +49,52 @@ export default function GoalsTab() {
             </div>
         </div>
     );
+}
+
+function getGoalIcon(type: string) {
+    const iconMap: Record<string, any> = {
+        retirement: Target,
+        property: Home,
+        education: GraduationCap,
+        business: Briefcase,
+        medical: Heart,
+        wedding: Users,
+        hajj: MapPin,
+        vehicle: Car,
+        home_renovation: Wrench,
+        migration: MapPin,
+        family_support: HandHeart,
+        travel: Plane,
+        emergency: Umbrella,
+        other: Target
+    };
+    return iconMap[type] || Target;
+}
+
+function getGoalColor(type: string) {
+    const colorMap: Record<string, string> = {
+        retirement: 'bg-blue-100 text-blue-600',
+        property: 'bg-green-100 text-green-600',
+        education: 'bg-purple-100 text-purple-600',
+        business: 'bg-orange-100 text-orange-600',
+        medical: 'bg-red-100 text-red-600',
+        wedding: 'bg-pink-100 text-pink-600',
+        hajj: 'bg-indigo-100 text-indigo-600',
+        vehicle: 'bg-yellow-100 text-yellow-600',
+        home_renovation: 'bg-gray-100 text-gray-600',
+        migration: 'bg-cyan-100 text-cyan-600',
+        family_support: 'bg-emerald-100 text-emerald-600',
+        travel: 'bg-sky-100 text-sky-600',
+        emergency: 'bg-amber-100 text-amber-600',
+        other: 'bg-slate-100 text-slate-600'
+    };
+    return colorMap[type] || 'bg-primary/10 text-primary';
+}
+
+function shouldLinkToPortfolioBuilder(type: string) {
+    // These goal types should have portfolio builder links
+    const portfolioTypes = ['retirement', 'property', 'education', 'business', 'hajj', 'vehicle', 'home_renovation', 'migration', 'family_support'];
+    return portfolioTypes.includes(type);
 }
 
 function GoalCard({ goal }: { goal: any }) {
@@ -115,8 +162,8 @@ function GoalCard({ goal }: { goal: any }) {
             <CardHeader className="pb-3">
                 <div className="flex justify-between items-start">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-primary/10 rounded-lg">
-                            <Target className="h-5 w-5 text-primary" />
+                        <div className={`p-2 rounded-lg ${getGoalColor(goal.type)}`}>
+                            {React.createElement(getGoalIcon(goal.type), { className: "h-5 w-5" })}
                         </div>
                         <div>
                             <CardTitle className="text-base">{goal.name}</CardTitle>
@@ -173,18 +220,36 @@ function GoalCard({ goal }: { goal: any }) {
 
                 <div className="mt-4 pt-4 border-t">
                     {portfolio ? (
-                        <div className="bg-emerald-50 text-emerald-700 p-2 rounded text-xs text-center border border-emerald-200">
-                            Linked Portfolio: ₱{Number(portfolio.totalValue).toLocaleString()}
+                        <div className="space-y-2">
+                            <div className="bg-emerald-50 text-emerald-700 p-2 rounded text-xs text-center border border-emerald-200">
+                                Linked Portfolio: ₱{Number(portfolio.totalValue).toLocaleString()}
+                            </div>
+                            {shouldLinkToPortfolioBuilder(goal.type) && (
+                                <Link href={`/builder?goalId=${goal.id}&goalType=${goal.type}`}>
+                                    <Button variant="outline" className="w-full text-xs h-8">
+                                        View in Portfolio Builder
+                                    </Button>
+                                </Link>
+                            )}
                         </div>
                     ) : (
-                        <Button
-                            variant="outline"
-                            className="w-full text-xs h-8"
-                            onClick={() => createPortfolioMutation.mutate()}
-                            disabled={createPortfolioMutation.isPending || !analysis?.analysis?.recommendedModel}
-                        >
-                            {createPortfolioMutation.isPending ? "Creating..." : "Create Strategy Portfolio"}
-                        </Button>
+                        <div className="space-y-2">
+                            <Button
+                                variant="outline"
+                                className="w-full text-xs h-8"
+                                onClick={() => createPortfolioMutation.mutate()}
+                                disabled={createPortfolioMutation.isPending || !analysis?.analysis?.recommendedModel}
+                            >
+                                {createPortfolioMutation.isPending ? "Creating..." : "Create Strategy Portfolio"}
+                            </Button>
+                            {shouldLinkToPortfolioBuilder(goal.type) && analysis?.analysis?.recommendedModel && (
+                                <Link href={`/builder?goalId=${goal.id}&goalType=${goal.type}&modelId=${analysis.analysis.recommendedModel.id}`}>
+                                    <Button variant="ghost" className="w-full text-xs h-8">
+                                        Explore in Portfolio Builder
+                                    </Button>
+                                </Link>
+                            )}
+                        </div>
                     )}
                 </div>
             </CardContent>

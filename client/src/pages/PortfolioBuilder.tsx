@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useLocation, useSearch } from 'wouter';
+import { useLocation, useSearch, Link } from 'wouter';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertTriangle, Sparkles, CheckCircle2, RotateCcw, PlusCircle, Target, Check, Info } from 'lucide-react';
+import { AlertTriangle, Sparkles, CheckCircle2, RotateCcw, PlusCircle, Target, Check, Info, ArrowLeft } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { MastModel, Client } from '@shared/schema';
 import { FinancialEngine } from '@shared/financial-engine';
@@ -20,6 +20,9 @@ export default function PortfolioBuilder() {
   const searchParams = new URLSearchParams(search);
   const modeParam = searchParams.get('mode');
   const clientIdParam = searchParams.get('clientId');
+  const goalIdParam = searchParams.get('goalId');
+  const goalTypeParam = searchParams.get('goalType');
+  const modelIdParam = searchParams.get('modelId');
 
   // Local State
   const [risk, setRisk] = useState([65]);
@@ -30,9 +33,129 @@ export default function PortfolioBuilder() {
   const [selectedModel, setSelectedModel] = useState<MastModel | null>(null);
   const [generatedProposal, setGeneratedProposal] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [goalContext, setGoalContext] = useState<any>(null);
 
   // Derived Mode
   const mode = modeParam === 'new' ? 'new' : 'rebalance';
+
+  // Goal-specific context
+  const getGoalContext = (type: string) => {
+    const contexts: Record<string, any> = {
+      retirement: {
+        title: 'Retirement Planning Portfolio',
+        description: 'Build a diversified portfolio for long-term retirement goals with appropriate risk management.',
+        recommendedRisk: 65,
+        timeHorizon: 'Long-term (15+ years)',
+        icon: 'Target',
+        color: 'blue'
+      },
+      property: {
+        title: 'Real Estate Investment Portfolio',
+        description: 'Create a portfolio focused on property acquisition with capital preservation and growth.',
+        recommendedRisk: 45,
+        timeHorizon: 'Medium-term (5-10 years)',
+        icon: 'Home',
+        color: 'green'
+      },
+      education: {
+        title: 'Education Fund Portfolio',
+        description: 'Build an education fund with steady growth and lower volatility for future educational expenses.',
+        recommendedRisk: 40,
+        timeHorizon: 'Medium-term (5-15 years)',
+        icon: 'GraduationCap',
+        color: 'purple'
+      },
+      business: {
+        title: 'Business Capital Portfolio',
+        description: 'Create a growth-oriented portfolio for business capital accumulation and expansion.',
+        recommendedRisk: 70,
+        timeHorizon: 'Medium-term (3-7 years)',
+        icon: 'Briefcase',
+        color: 'orange'
+      },
+      medical: {
+        title: 'Medical Emergency Fund',
+        description: 'Build a liquid and stable portfolio for medical emergencies and healthcare expenses.',
+        recommendedRisk: 20,
+        timeHorizon: 'Short-term (1-3 years)',
+        icon: 'Heart',
+        color: 'red'
+      },
+      wedding: {
+        title: 'Wedding & Family Events Fund',
+        description: 'Create a portfolio for wedding expenses and family celebrations with moderate growth.',
+        recommendedRisk: 35,
+        timeHorizon: 'Short-term (1-5 years)',
+        icon: 'Users',
+        color: 'pink'
+      },
+      hajj: {
+        title: 'Hajj & Pilgrimage Fund',
+        description: 'Build a Shariah-compliant portfolio for pilgrimage savings with ethical investing.',
+        recommendedRisk: 30,
+        timeHorizon: 'Medium-term (3-10 years)',
+        icon: 'MapPin',
+        color: 'indigo'
+      },
+      vehicle: {
+        title: 'Vehicle Purchase Portfolio',
+        description: 'Create a portfolio for vehicle acquisition with balanced growth and stability.',
+        recommendedRisk: 25,
+        timeHorizon: 'Short-term (1-4 years)',
+        icon: 'Car',
+        color: 'yellow'
+      },
+      home_renovation: {
+        title: 'Home Renovation Fund',
+        description: 'Build a portfolio for home improvement projects with steady growth.',
+        recommendedRisk: 30,
+        timeHorizon: 'Short-term (1-5 years)',
+        icon: 'Wrench',
+        color: 'gray'
+      },
+      migration: {
+        title: 'Migration & Relocation Fund',
+        description: 'Create a portfolio for migration expenses with currency diversification.',
+        recommendedRisk: 35,
+        timeHorizon: 'Medium-term (2-7 years)',
+        icon: 'MapPin',
+        color: 'cyan'
+      },
+      family_support: {
+        title: 'Family Support & Remittance Portfolio',
+        description: 'Build a stable portfolio for family support with regular income generation.',
+        recommendedRisk: 25,
+        timeHorizon: 'Ongoing',
+        icon: 'HandHeart',
+        color: 'emerald'
+      },
+      travel: {
+        title: 'Travel & Vacation Fund',
+        description: 'Create a portfolio for travel dreams with flexible withdrawal options.',
+        recommendedRisk: 40,
+        timeHorizon: 'Short-term (1-3 years)',
+        icon: 'Plane',
+        color: 'sky'
+      },
+      emergency: {
+        title: 'Emergency Fund Portfolio',
+        description: 'Build a highly liquid and stable emergency fund for unexpected expenses.',
+        recommendedRisk: 15,
+        timeHorizon: 'Immediate access',
+        icon: 'Umbrella',
+        color: 'amber'
+      },
+      other: {
+        title: 'Custom Investment Portfolio',
+        description: 'Create a personalized portfolio tailored to your specific financial goals.',
+        recommendedRisk: 50,
+        timeHorizon: 'Varies',
+        icon: 'Target',
+        color: 'primary'
+      }
+    };
+    return contexts[type] || contexts.other;
+  };
 
   // Fetch initial data
   useEffect(() => {
@@ -44,7 +167,31 @@ export default function PortfolioBuilder() {
         ]);
         setModels(modelsData);
         setClients(clientsData);
-        if (modelsData.length > 0) setSelectedModel(modelsData[0]);
+        
+        // Handle goal-specific context
+        if (goalTypeParam) {
+          const context = getGoalContext(goalTypeParam);
+          setGoalContext(context);
+          setGoalType(goalTypeParam);
+          setRisk([context.recommendedRisk]);
+          
+          // Pre-select recommended model if available
+          const recommendedModel = modelsData.find(m => m.riskLevel === context.recommendedRisk);
+          if (recommendedModel) {
+            setSelectedModel(recommendedModel);
+          }
+        } else if (modelsData.length > 0) {
+          setSelectedModel(modelsData[0]);
+        }
+        
+        // Handle pre-selected model from URL
+        if (modelIdParam && modelsData.length > 0) {
+          const preSelectedModel = modelsData.find(m => m.id === parseInt(modelIdParam));
+          if (preSelectedModel) {
+            setSelectedModel(preSelectedModel);
+          }
+        }
+        
       } catch (error) {
         console.error('Failed to fetch data:', error);
       } finally {
@@ -52,7 +199,7 @@ export default function PortfolioBuilder() {
       }
     };
     fetchData();
-  }, []);
+  }, [goalTypeParam, modelIdParam]);
 
   // Update context when client changes (via Global Header)
   useEffect(() => {
@@ -97,9 +244,43 @@ export default function PortfolioBuilder() {
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-serif font-bold text-primary">Portfolio Builder</h1>
-          <p className="text-muted-foreground mt-1">Build portfolios aligned with Manulife's House View.</p>
+        <div className="flex items-center gap-4">
+          {goalIdParam && (
+            <Link href={`/plan?clientId=${clientIdParam || ''}`}>
+              <Button variant="ghost" size="sm" className="gap-2">
+                <ArrowLeft className="size-4" />
+                Back to Financial Plan
+              </Button>
+            </Link>
+          )}
+          <div>
+          {goalContext ? (
+            <div className="space-y-1">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-lg bg-${goalContext.color}-100 text-${goalContext.color}-600`}>
+                  {React.createElement((require('lucide-react') as any)[goalContext.icon], { className: "h-6 w-6" })}
+                </div>
+                <div>
+                  <h1 className="text-3xl font-serif font-bold text-primary">{goalContext.title}</h1>
+                  <p className="text-muted-foreground text-sm">{goalContext.description}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4 text-sm text-muted-foreground ml-11">
+                <span className="flex items-center gap-1">
+                  <span className="font-medium">Recommended Risk:</span> {goalContext.recommendedRisk}/100
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="font-medium">Time Horizon:</span> {goalContext.timeHorizon}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <h1 className="text-3xl font-serif font-bold text-primary">Portfolio Builder</h1>
+              <p className="text-muted-foreground mt-1">Build portfolios aligned with Manulife's House View.</p>
+            </div>
+          )}
+        </div>
         </div>
 
         <div className="bg-muted p-1 rounded-lg flex items-center">

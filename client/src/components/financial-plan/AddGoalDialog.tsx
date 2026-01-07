@@ -106,10 +106,18 @@ export default function AddGoalDialog({ clientId }: { clientId: number }) {
                                         </FormControl>
                                         <SelectContent>
                                             <SelectItem value="retirement">Retirement</SelectItem>
-                                            <SelectItem value="property">Property</SelectItem>
+                                            <SelectItem value="property">Real Estate / Property</SelectItem>
                                             <SelectItem value="education">Education</SelectItem>
-                                            <SelectItem value="business">Business</SelectItem>
-                                            <SelectItem value="travel">Travel</SelectItem>
+                                            <SelectItem value="business">Business Capital</SelectItem>
+                                            <SelectItem value="medical">Medical Emergency Fund</SelectItem>
+                                            <SelectItem value="wedding">Wedding / Family Events</SelectItem>
+                                            <SelectItem value="hajj">Hajj / Pilgrimage</SelectItem>
+                                            <SelectItem value="vehicle">Vehicle Purchase</SelectItem>
+                                            <SelectItem value="home_renovation">Home Renovation</SelectItem>
+                                            <SelectItem value="migration">Migration / Relocation</SelectItem>
+                                            <SelectItem value="family_support">Family Support / Remittance</SelectItem>
+                                            <SelectItem value="travel">Travel / Vacation</SelectItem>
+                                            <SelectItem value="emergency">Emergency Fund</SelectItem>
                                             <SelectItem value="other">Other</SelectItem>
                                         </SelectContent>
                                     </Select>
