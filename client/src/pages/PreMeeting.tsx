@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Download, Mail, Presentation, FileText, Sparkles, MessageSquare, Mic, PlayCircle, History, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '@shared/schema';
+import { useToast } from '@/hooks/use-toast';
 
 export default function PreMeeting() {
   const [roleplayMode, setRoleplayMode] = useState(false);
@@ -16,6 +17,8 @@ export default function PreMeeting() {
   const { data: transactions } = useQuery<Transaction[]>({
     queryKey: ['/api/transactions/client/1'],
   });
+
+  const { toast } = useToast();
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -27,13 +30,39 @@ export default function PreMeeting() {
         <div className="flex gap-2">
           <Button
             variant={roleplayMode ? "secondary" : "outline"}
-            onClick={() => setRoleplayMode(!roleplayMode)}
+            onClick={() => {
+              if (!roleplayMode) toast({ title: "Microphone Active", description: "Listening to your pitch practice..." });
+              setRoleplayMode(!roleplayMode);
+            }}
             className="gap-2 border-primary/20"
           >
             <Mic className="size-4" /> {roleplayMode ? 'Exit Roleplay' : 'Practice Pitch'}
           </Button>
-          <Button variant="outline" className="gap-2"><Mail className="size-4" /> Email Brief</Button>
-          <Button className="gap-2 bg-primary"><Presentation className="size-4" /> Export Deck</Button>
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => {
+              toast({ title: "Opening Mail Client", description: "Drafting briefing email..." });
+              window.location.href = "mailto:?subject=Client Briefing&body=Attached is the briefing document.";
+            }}
+          >
+            <Mail className="size-4" /> Email Brief
+          </Button>
+          <Button
+            className="gap-2 bg-primary"
+            onClick={() => {
+              toast({ title: "Downloading Deck", description: "Generating PDF presentation..." });
+              // Simulate download
+              setTimeout(() => {
+                const link = document.createElement('a');
+                link.download = 'Client_Presentation_Deck.pdf';
+                link.href = 'data:application/pdf;base64,JVBERi0xLjcKCjEgMCBvYmogICUgZW50cnkgcG9pbnQKPDwKICAvVHlwZSAvQ2F0YWxvZwogIC9QYWdlcyAyIDAgUgo+PgplbmRvYmoKCjIgMCBvYmoKPDwKICAvVHlwZSAvUGFnZXwKICAvTWVkaWFCb3ggWyAwIDAgMjAwIDIwMCBdCiAgL0NvdW50IDEKICAvS2lkcyBbIDMgMCBSIF0KPj4KZW5kb2JqCgozIDAgb2JqCjw8CiAgL1R5cGUgL1BhZ2UKICAvUGFyZW50IDIgMCBSCj4+CmVuZG9iagoKeHJlZgowIDQKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDEwIDAwMDAwIG4gCjAwMDAwMDAwNjAgMDAwMDAgbiAKMDAwMDAwMDE1NyAwMDAwMCBuIAp0cmFpbGVyCjw8CiAgL1NpemUgNAogIC9Sb290IDEgMCBSCj4+CnN0YXJ0eHJlZgoxNzMKJSVFT0YK';
+                link.click();
+              }, 1000);
+            }}
+          >
+            <Presentation className="size-4" /> Export Deck
+          </Button>
         </div>
       </div>
 

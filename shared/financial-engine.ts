@@ -78,24 +78,26 @@ export const FinancialEngine = {
         // Family Dependency Factor (Filipino Nuance)
         // Reduce risk capacity if supporting many family members
         if (profile.familyDependencyRatio && profile.familyDependencyRatio > 2) {
-            score -= 10;
+            score -= 0.5; // Reduced from 10
             reasons.push("High family dependency reduces risk capacity");
         }
 
         // Business Owner Mode (Filipino Nuance)
         // Business owners have irregular cash flow, suggesting lower portfolio risk
         if (profile.isBusinessOwner) {
-            score -= 5;
+            score -= 0.5; // Reduced from 5
             reasons.push("Business owners need more stability due to cash flow volatility");
         }
 
         // Debt Service Check
         const dsr = FinancialEngine.calculateDebtServiceRatio(Number(profile.monthlyDebtService ?? 0), Number(profile.netIncome ?? 0));
         if (dsr > 30) {
-            score -= 15;
+            score -= 1; // Reduced from 15 (approx 1 point on 5 scale)
             reasons.push("High debt service ratio (>30%) requires prioritizing liquidity over risk");
         }
 
+        // Clamp betweem 1 and 5
+        score = Math.max(1, Math.min(5, Math.round(score * 10) / 10)); // Keep 1 decimal precision if needed
 
         return {
             score: Math.max(0, Math.min(100, score)),

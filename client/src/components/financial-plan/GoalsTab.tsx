@@ -92,9 +92,8 @@ function getGoalColor(type: string) {
 }
 
 function shouldLinkToPortfolioBuilder(type: string) {
-    // These goal types should have portfolio builder links
-    const portfolioTypes = ['retirement', 'property', 'education', 'business', 'hajj', 'vehicle', 'home_renovation', 'migration', 'family_support'];
-    return portfolioTypes.includes(type);
+    // Enable for all goal types
+    return true;
 }
 
 function GoalCard({ goal }: { goal: any }) {
@@ -111,37 +110,14 @@ function GoalCard({ goal }: { goal: any }) {
     const { data: portfolio } = useQuery({
         queryKey: ['portfolio-goal', goal.id],
         queryFn: async () => {
-            const p = await api.getPortfolioByGoalId(goal.id);
-            return p;
+            // Safe fetch
+            try {
+                return await api.getPortfolioByGoalId(goal.id);
+            } catch (e) {
+                return null;
+            }
         },
         enabled: !!goal.id
-    });
-
-    // Create Portfolio Mutation
-    const createPortfolioMutation = useMutation({
-        mutationFn: async () => {
-            // Create a portfolio based on the recommended model
-            const model = analysis?.analysis?.recommendedModel;
-            if (!model) throw new Error("No recommendation available");
-
-            return api.createPortfolio({
-                clientId: goal.clientId,
-                goalId: goal.id,
-                totalValue: "0",
-                cashPercentage: "100",
-                ytdReturn: "0",
-                volatility: "0",
-                sharpeRatio: "0",
-                alpha: "0",
-                maxDrawdown: "0",
-                return1y: "0",
-                return3y: "0",
-                aiCommentary: `Portfolio created for goal: ${goal.name}. Strategy: ${model.name}`
-            });
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['portfolio-goal', goal.id] });
-        }
     });
 
     const progress = Math.min(100, Math.round((Number(goal.currentAmount) / Number(goal.targetAmount)) * 100));
@@ -224,31 +200,23 @@ function GoalCard({ goal }: { goal: any }) {
                             <div className="bg-emerald-50 text-emerald-700 p-2 rounded text-xs text-center border border-emerald-200">
                                 Linked Portfolio: ₱{Number(portfolio.totalValue).toLocaleString()}
                             </div>
-                            {shouldLinkToPortfolioBuilder(goal.type) && (
-                                <Link href={`/builder?goalId=${goal.id}&goalType=${goal.type}`}>
-                                    <Button variant="outline" className="w-full text-xs h-8">
-                                        View in Portfolio Builder
-                                    </Button>
-                                </Link>
-                            )}
+                            <Link href={`/builder?goalId=${goal.id}&goalType=${goal.type}`}>
+                                <Button variant="outline" className="w-full text-xs h-8">
+                                    View in Portfolio Builder
+                                </Button>
+                            </Link>
                         </div>
                     ) : (
                         <div className="space-y-2">
-                            <Button
-                                variant="outline"
-                                className="w-full text-xs h-8"
-                                onClick={() => createPortfolioMutation.mutate()}
-                                disabled={createPortfolioMutation.isPending || !analysis?.analysis?.recommendedModel}
-                            >
-                                {createPortfolioMutation.isPending ? "Creating..." : "Create Strategy Portfolio"}
-                            </Button>
-                            {shouldLinkToPortfolioBuilder(goal.type) && analysis?.analysis?.recommendedModel && (
-                                <Link href={`/builder?goalId=${goal.id}&goalType=${goal.type}&modelId=${analysis.analysis.recommendedModel.id}`}>
-                                    <Button variant="ghost" className="w-full text-xs h-8">
-                                        Explore in Portfolio Builder
-                                    </Button>
-                                </Link>
-                            )}
+                            <Link href={`/builder?goalId=${goal.id}&goalType=${goal.type}&modelId=${analysis?.analysis?.recommendedModel?.id || ''}&mode=new`}>
+                                <Button
+                                    className="w-full text-xs h-8"
+                                    disabled={!analysis?.analysis?.recommendedModel}
+                                >
+                                    Create Strategy Portfolio
+                                </Button>
+                            </Link>
+                            {/* Removed redundant 'Explore' button as per user request for unified behavior */}
                         </div>
                     )}
                 </div>

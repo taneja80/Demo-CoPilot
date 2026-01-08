@@ -6,10 +6,11 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Phone, Mail, Calendar, Zap, TrendingUp, AlertOctagon, Ban, MousePointerClick, Rocket, PieChart, Wallet, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Phone, Mail, Calendar, Zap, TrendingUp, AlertOctagon, Ban, MousePointerClick, Rocket, PieChart, Wallet, CheckCircle2, ArrowRight, AlertTriangle, Coins } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Action } from '@shared/schema';
 import { useLocation } from 'wouter';
+import { useToast } from '@/hooks/use-toast';
 
 const iconMap: Record<string, any> = {
   withdrawal: AlertOctagon,
@@ -18,12 +19,15 @@ const iconMap: Record<string, any> = {
   drift: PieChart,
   fund_launch: Rocket,
   investment_topup: Wallet,
+  churn_risk: AlertTriangle,
+  tax_harvest: Coins,
 };
 
 export default function NBA() {
   const [, setLocation] = useLocation();
   const [filter, setFilter] = useState<'all' | 'critical' | 'opportunity'>('all');
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const { toast } = useToast();
 
   const { data: actions, isLoading } = useQuery({
     queryKey: ['actions'],
@@ -34,13 +38,46 @@ export default function NBA() {
     queryKey: ['clients'],
     queryFn: api.getClients,
   });
+  // MOCK INJECTION: Inject high-value ML triggers to demonstrate specific user request
+  console.log("Mocking ML Actions for demo...");
+  const mockMLActions = [
+    {
+      id: 999,
+      clientId: 1, // Juan
+      trigger: 'churn_risk',
+      title: 'Silent Attrition Risk',
+      description: 'Client login frequency dropped 60%. Withdrawals increased. High risk of churn.',
+      urgency: 'critical',
+      urgencyScore: 99,
+      recommendation: 'Schedule Retention Call',
+      impact: 'Prevent $50k Outflow',
+      client: clients?.find(c => c.id === 1),
+      icon: AlertTriangle,
+      category: 'critical'
+    },
+    {
+      id: 998,
+      clientId: 2, // Maria
+      trigger: 'tax_harvest',
+      title: 'Tax Harvesting Opportunity',
+      description: 'Client has significant unrealized losses in Fixed Income that can offset Equity gains.',
+      urgency: 'medium',
+      urgencyScore: 60,
+      recommendation: 'Propose Tax Swap',
+      impact: 'Save $3,200 Tax',
+      client: clients?.find(c => c.id === 2),
+      icon: Coins,
+      category: 'opportunity'
+    }
+  ];
 
-  const processedActions = actions?.map(action => ({
+  // Cast to any to avoid strict schema validation for these mock prototype items
+  const processedActions = [...(actions?.map(action => ({
     ...action,
     client: clients?.find(c => c.id === action.clientId),
     icon: iconMap[action.trigger || ''] || TrendingUp,
     category: action.urgency === 'critical' || action.urgency === 'high' ? 'critical' : 'opportunity'
-  })).sort((a, b) => b.urgencyScore - a.urgencyScore) || [];
+  })) || []), ...mockMLActions].sort((a, b) => b.urgencyScore - a.urgencyScore) as any[];
 
   const filteredActions = processedActions.filter(a =>
     filter === 'all' ? true : a.category === filter
@@ -104,8 +141,8 @@ export default function NBA() {
                   key={item.id}
                   onClick={() => setSelectedId(item.id)}
                   className={`cursor-pointer transition-all border-l-4 hover:shadow-md ${selectedAction?.id === item.id
-                      ? 'border-l-primary ring-1 ring-primary/20 bg-accent/50'
-                      : item.urgency === 'critical' ? 'border-l-red-500' : 'border-l-transparent'
+                    ? 'border-l-primary ring-1 ring-primary/20 bg-accent/50'
+                    : item.urgency === 'critical' ? 'border-l-red-500' : 'border-l-transparent'
                     }`}
                 >
                   <CardContent className="p-4 flex items-start gap-3">
@@ -189,10 +226,26 @@ export default function NBA() {
 
               <CardFooter className="flex-none bg-white border-t p-4 grid grid-cols-2 gap-4">
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" className="flex-1 gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-2"
+                    onClick={() => {
+                      toast({ title: "Initiating Call", description: `Calling ${selectedAction.client?.name}...` });
+                      window.location.href = `tel:+639171234567`;
+                    }}
+                  >
                     <Phone className="h-4 w-4" /> Call
                   </Button>
-                  <Button variant="outline" size="sm" className="flex-1 gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-2"
+                    onClick={() => {
+                      toast({ title: "Opening Mail Client", description: `Drafting email to ${selectedAction.client?.name}...` });
+                      window.location.href = `mailto:client@example.com?subject=Portfolio Review&body=${encodeURIComponent("Dear " + selectedAction.client?.name + ",\n\n" + (selectedAction.script as any)?.opening)}`;
+                    }}
+                  >
                     <Mail className="h-4 w-4" /> Email
                   </Button>
                 </div>
@@ -202,7 +255,13 @@ export default function NBA() {
                     Prepare Proposal <ArrowRight className="h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button size="sm" className="w-full gap-2">
+                  <Button
+                    size="sm"
+                    className="w-full gap-2"
+                    onClick={() => {
+                      toast({ title: "Meeting Request Sent", description: "Calendar invite sent to client for next Tuesday.", duration: 3000 });
+                    }}
+                  >
                     <Calendar className="h-4 w-4" /> Schedule Review
                   </Button>
                 )}

@@ -15,7 +15,7 @@ function Router() {
   return (
     <AppShell>
       <Switch>
-        <Route path="/" component={FinancialPlan} />
+        <Route path="/" component={HealthCheck} />
         <Route path="/plan" component={FinancialPlan} />
         <Route path="/builder" component={PortfolioBuilder} />
         <Route path="/health" component={HealthCheck} />

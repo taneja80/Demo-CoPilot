@@ -81,6 +81,12 @@ export const api = {
     return res.json();
   },
 
+  getGoalById: async (id: number): Promise<Goal> => {
+    const res = await fetch(`${API_BASE}/goals/${id}`);
+    if (!res.ok) throw new Error("Failed to fetch goal");
+    return res.json();
+  },
+
   createGoal: async (goal: InsertGoal): Promise<Goal> => {
     const res = await fetch(`${API_BASE}/goals`, {
       method: "POST",

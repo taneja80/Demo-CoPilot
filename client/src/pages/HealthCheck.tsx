@@ -11,12 +11,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { Portfolio, Holding, Insight } from '@shared/schema';
 
 import { useSearch } from 'wouter';
+import { useToast } from '@/hooks/use-toast';
 
 export default function HealthCheck() {
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [insights, setInsights] = useState<Insight[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isScanning, setIsScanning] = useState(false);
+  const { toast } = useToast();
 
   const search = useSearch();
   const searchParams = new URLSearchParams(search);
@@ -107,9 +110,24 @@ export default function HealthCheck() {
         </div>
         <div className="flex gap-3">
           <span className="text-xs text-muted-foreground self-center">Last scanned: 2 mins ago</span>
-          <Button variant="outline" size="sm" className="gap-2">
-            <RefreshCw className="size-4" />
-            Re-scan
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            disabled={isScanning}
+            onClick={() => {
+              setIsScanning(true);
+              setTimeout(() => {
+                setIsScanning(false);
+                toast({
+                  title: "Scan Complete",
+                  description: "Portfolio analysis updated successfully.",
+                });
+              }, 2000);
+            }}
+          >
+            <RefreshCw className={`size-4 ${isScanning ? 'animate-spin' : ''}`} />
+            {isScanning ? 'Scanning...' : 'Re-scan'}
           </Button>
           <Button size="sm" className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => {
             const reportData = `

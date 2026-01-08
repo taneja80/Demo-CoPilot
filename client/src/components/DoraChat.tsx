@@ -15,12 +15,13 @@ interface Message {
     sources?: string[];
 }
 
-interface DoraChatProps {
-    isOpen: boolean;
-    onClose: () => void;
+export interface DoraChatProps {
+    isOpen?: boolean;
+    onClose?: () => void;
+    embedded?: boolean;
 }
 
-export function DoraChat({ isOpen, onClose }: DoraChatProps) {
+export function DoraChat({ isOpen, onClose, embedded = false }: DoraChatProps) {
     const [query, setQuery] = useState("");
     const [messages, setMessages] = useState<Message[]>([
         {
@@ -63,26 +64,37 @@ export function DoraChat({ isOpen, onClose }: DoraChatProps) {
         setQuery("");
     };
 
-    if (!isOpen) return null;
+    if (!isOpen && !embedded) return null;
+
+    const Container = embedded ? "div" : "div";
+    const containerClass = embedded
+        ? "flex flex-col h-full bg-background"
+        : "fixed bottom-6 right-6 z-50 w-[400px] shadow-2xl animate-in slide-in-from-bottom-10 duration-300";
+
+    const cardClass = embedded
+        ? "flex flex-col h-full border-0 bg-background"
+        : "flex flex-col h-[600px] border-primary/20 bg-background/95 backdrop-blur-sm";
 
     return (
-        <div className="fixed bottom-6 right-6 z-50 w-[400px] shadow-2xl animate-in slide-in-from-bottom-10 duration-300">
-            <Card className="flex flex-col h-[600px] border-primary/20 bg-background/95 backdrop-blur-sm">
-                {/* Header */}
-                <div className="flex items-center justify-between p-4 border-b bg-primary text-primary-foreground rounded-t-lg">
-                    <div className="flex items-center gap-3">
-                        <div className="size-8 rounded-full bg-white/20 flex items-center justify-center">
-                            <BookOpen className="size-4" />
+        <Container className={containerClass}>
+            <Card className={cardClass}>
+                {/* Header - Hidden in embedded or simplified */}
+                {!embedded && (
+                    <div className="flex items-center justify-between p-4 border-b bg-primary text-primary-foreground rounded-t-lg">
+                        <div className="flex items-center gap-3">
+                            <div className="size-8 rounded-full bg-white/20 flex items-center justify-center">
+                                <BookOpen className="size-4" />
+                            </div>
+                            <div>
+                                <h3 className="font-semibold text-sm">DORA Assistant</h3>
+                                <p className="text-xs text-primary-foreground/80">Research & Insights</p>
+                            </div>
                         </div>
-                        <div>
-                            <h3 className="font-semibold text-sm">DORA Assistant</h3>
-                            <p className="text-xs text-primary-foreground/80">Research & Insights</p>
-                        </div>
+                        <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-white/20" onClick={onClose}>
+                            <X className="size-4" />
+                        </Button>
                     </div>
-                    <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-white/20" onClick={onClose}>
-                        <X className="size-4" />
-                    </Button>
-                </div>
+                )}
 
                 {/* Chat Area */}
                 <ScrollArea className="flex-1 p-4">
@@ -100,9 +112,9 @@ export function DoraChat({ isOpen, onClose }: DoraChatProps) {
                                     )}
                                 </Avatar>
                                 <div
-                                    className={`rounded-lg p-3 text-sm max-w-[80%] ${msg.role === "user"
-                                            ? "bg-primary text-primary-foreground"
-                                            : "bg-muted text-foreground border border-border"
+                                    className={`rounded-lg p-3 text-sm max-w-[85%] ${msg.role === "user"
+                                        ? "bg-primary text-primary-foreground"
+                                        : "bg-muted text-foreground border border-border"
                                         }`}
                                 >
                                     <p className="whitespace-pre-wrap">{msg.content}</p>
@@ -154,6 +166,6 @@ export function DoraChat({ isOpen, onClose }: DoraChatProps) {
                     </div>
                 </div>
             </Card>
-        </div>
+        </Container>
     );
 }

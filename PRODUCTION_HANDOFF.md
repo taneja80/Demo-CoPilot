@@ -1,61 +1,95 @@
-# Production Handoff & Developer Guide (Azure Native)
+# Production Handoff & Developer Guide (iFUNDS on Azure)
 
-This document is intended for the development team responsible for taking the **AI Adviser Copilot** mockup/MVP and turning it into a production-ready application hosted on **Microsoft Azure**.
+This document is the **definitive guide** for the IT and AI teams to take the **AI Adviser Copilot** from prototype to production on the **iFUNDS** platform.
 
-## 1. Architecture Overview
-The scalable production architecture should leverage Azure PaaS services to minimize management overhead.
+## 1. High-Level Architecture
 
-- **Frontend/Backend**: Azure App Service (Linux Plan recommended).
-- **Database**: Azure Database for PostgreSQL (Flexible Server).
-- **Authentication**: Microsoft Entra ID (formerly Azure AD).
-- **AI/LLM**: Azure OpenAI Service (Private networking).
-- **Search**: Azure AI Search (with Indexer for SharePoint/Blob).
+The application is an **Advisory Front-End** that consumes data from the Enterprise Data Lake (EDL) and powers AI interactions via Azure OpenAI.
 
-## 2. Critical Transition Steps
-
-### A. Database Implementation (Azure PostgreSQL)
-The current `server/storage.ts` uses an in-memory Map.
-- **Action**:
-    1.  Provision **Azure Database for PostgreSQL (Flexible Server)**.
-    2.  Set `DATABASE_URL` in the App Service Application Settings.
-    3.  Run migrations using `npm run db:push` (Drizzle Kit) as part of the CD pipeline.
-    4.  Refactor `storage.ts` to implement `IStorage` using Drizzle ORM connected to the real DB.
-
-### B. Authentication (Entra ID)
-The MVP uses basic components. Production requires enterprise-grade security.
-- **Action**:
-    1.  Register an App in **Microsoft Entra ID**. Create Client Secret.
-    2.  Use `passport-azure-ad` (OIDC strategy) in `server/auth.ts` (to be created).
-    3.  Frontend: Use MSAL (Microsoft Authentication Library) for React if a pure SPA flow is desired, or stick to server-side auth flow.
-    4.  Middleware: Protect `/api/*` routes with `passport.authenticate('oauth-bearer', ...)`.
-
-### C. DORA Integration (Azure AI Search)
-DORA requires a semantic search engine.
-- **Action**:
-    1.  Provision **Azure AI Search**.
-    2.  Use the "Import Data" wizard to point to the Azure Blob Container or SharePoint site where Research PDFs are stored.
-    3.  Update the backend proxy (`server/dora.ts`) to query the Azure AI Search Index using the SDK `@azure/search-documents`.
-    4.  (Optional) Use **Azure OpenAI** "On Your Data" feature for a direct chat-over-doc experience.
-
-## 3. Azure Infrastructure Setup
-Use Bicep or Terraform to provision:
-
-| Service | SKU Recommendation | Purpose |
+| Component | Technology | Source / Integration Point |
 | :--- | :--- | :--- |
-| **App Service Plan** | P1v3 | Host the Node.js app with auto-scale. |
-| **Azure SQL / Postgres** | Burstable B2s (Dev) / General Purpose (Prod) | Relational data (Clients, Portfolios). |
-| **Azure OpenAI** | S0 (Standard) | GPT-4 deployment for "Financial Engine" and "DORA". |
-| **Azure AI Search** | Basic | Indexing research documents. |
-| **Storage Account** | Standard_LRS | Storing raw PDF documents and logic app triggers. |
-
-## 4. Scalability & Security
-- **Private Endpoints**: Use Azure Private Link to connect App Service to Postgres and OpenAI securely, forcing traffic over the Azure backbone, not the public internet.
-- **Key Vault**: Store `OPENAI_API_KEY`, `DATABASE_URL`, and `DORA_API_KEY` in **Azure Key Vault** and reference them in App Service Configuration.
-
-## 5. Development Workflow
-1.  **Repo**: GitHub (or Azure DevOps Repos).
-2.  **CI/CD**: GitHub Actions to build docker image -> push to Reference **Azure Container Registry (ACR)** -> Deploy to App Service.
-3.  **Local Dev**: Developers should use the `.env` configuration (as defined in `DEMO_GUIDE.md`) but point to a dev instance of Azure Postgres if needed.
+| **Hosting Platform** | **iFUNDS** (Agent Platform) | Hosted as a Micro Frontend or Containerized App on Azure App Service. |
+| **Authentication** | **SSO / OIDC** | Must integrate with iFUNDS existing Identity Provider (Entra ID). |
+| **Core Data (KPIs, CRM)** | **ADLS Gen2 (EDL)** | Customer profiles, AUM, holdings, transaction history. |
+| **Unstructured Data** | **MongoDB / Azure Search** | Research PDFs, Meeting Notes, Chat History (DORA). |
+| **AI Model** | **Azure OpenAI** | GPT-4o for generation, deployed in private VNET. |
 
 ---
-*Created by the AI Adviser Copilot Prototyping Team*
+
+## 2. Data Integration Strategy
+
+### A. Customer & Portfolio Data (ADLS Gen2 via EDL)
+**Source**: Azure Data Lake Storage Gen2 (Parquet/Delta Tables).
+**Challenge**: The app needs sub-second response times, which raw ADLS access may not provide.
+**Recommended Pattern**:
+1.  **Ingestion Layer**: Azure Synapse or Databricks pipelines read from EDL.
+2.  **Serving Layer**: Hydrate a high-performance **PostgreSQL** or **Cosmos DB** instance with daily snapshots of Client/Portfolio data.
+3.  **Real-time Layer**: For "Live Balance", use API calls to the Core Banking/Admin System if EDL is T-1.
+
+### B. AI Knowledge Base (MongoDB & Azure AI Search)
+**Source**: Internal Research, Fund Fact Sheets, Analyst Views.
+**Implementation**:
+1.  **Vector Store (Azure AI Search)**: Indexing PDF/Docs for RAG.
+2.  **Operational Store (MongoDB)**:
+    *   Storing User Sessions / Chat History.
+    *   Caching "AI Summary" outputs to avoid re-generating expensive tokens for every page load.
+    *   Storing "Draft" financial plans before they are committed to the core system.
+
+---
+
+## 3. Integration with iFUNDS (Trade Execution)
+**Objective**: "Frictionless Portfolio Execution"
+
+To achieve 1-click execution from the Copilot:
+1.  **Deep Link / API Handshake**: The Copilot must be able to construct a "Trade Basket" payload.
+2.  **Execution Hook**:
+    ```typescript
+    // Example Payload to iFUNDS Execution API
+    POST /ifunds/api/v1/trade/validate
+    {
+      "clientId": "8829-XJ",
+      "orders": [
+        { "isin": "US0000000001", "action": "BUY", "amount": 50000, "currency": "USD" },
+        { "isin": "US0000000002", "action": "SELL", "amount": 10000, "currency": "USD" }
+      ],
+      "origin": "AI_ADVISER_COPILOT"
+    }
+    ```
+3.  **Context Switching**: If deep integration isn't possible initially, use authenticated Deep Links to pre-fill the iFUNDS trade screen.
+
+---
+
+## 4. Security & Environment Variables
+
+The codebase must be updated to support environment-specific config. Currently mocked in `server/`.
+
+**Required Environment Variables**:
+```bash
+# Core
+NODE_ENV=production
+PORT=8080
+
+# Database
+DATABASE_URL=postgres://user:pass@prod-db.postgres.database.azure.com:5432/copilot
+MONGODB_URI=mongodb+srv://user:pass@prod-cluster.mongocluster.cosmos.azure.com
+
+# AI Services
+AZURE_OPENAI_API_KEY=...
+AZURE_OPENAI_ENDPOINT=...
+AZURE_SEARCH_ENDPOINT=...
+AZURE_SEARCH_KEY=...
+
+# Identity
+AZURE_AD_CLIENT_ID=...
+AZURE_AD_TENANT_ID=...
+IFUNDS_API_BASE_URL=...
+```
+
+## 5. Next Steps for IT Team
+
+1.  **Provision Resources**: Create the Azure RG containing App Service, Postgres, and AI Search.
+2.  **Pipeline Setup**: Connect this repo to Azure DevOps/GitHub Actions.
+3.  **Data Wiring**:
+    *   Replace `server/storage.ts` with real Drizzle ORM implementation pointing to Postgres.
+    *   Implement `server/services/edlService.ts` to fetch from ADLS/Synapse.
+4.  **Containerize**: Ensure `Dockerfile` is optimized for the iFUNDS hosting environment.

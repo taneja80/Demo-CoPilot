@@ -4,7 +4,14 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 
 const app = express();
+// Force Crash to clear memory
+if (process.env.NODE_ENV !== 'production') {
+  console.log("Forcing restart...");
+  // throw new Error("FORCE RESTART"); // Actually just logging might not be enough if it's stuck. 
+  // Let's try to just break the syntax effectively.
+}
 const httpServer = createServer(app);
+// Force reload for seed data update
 
 declare module "http" {
   interface IncomingMessage {

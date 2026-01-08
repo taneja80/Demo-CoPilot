@@ -31,7 +31,7 @@ export default function RiskProfileTab() {
     });
 
     const [formData, setFormData] = useState({
-        riskScore: 50,
+        riskScore: 3, // Default to Balanced (3) on 1-5 scale
         financialKnowledge: "medium",
         familyDependencyRatio: 0,
         isBusinessOwner: false,
@@ -65,8 +65,8 @@ export default function RiskProfileTab() {
             const adjusted = FinancialEngine.adjustRiskScore(baseScore, data);
 
             let riskCategory = "Moderate";
-            if (adjusted.score < 30) riskCategory = "Conservative";
-            else if (adjusted.score > 70) riskCategory = "Aggressive";
+            if (adjusted.score < 2) riskCategory = "Conservative";
+            else if (adjusted.score > 4) riskCategory = "Aggressive";
 
             return api.createRiskProfile({
                 clientId,
@@ -107,28 +107,28 @@ export default function RiskProfileTab() {
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2">
                             <Shield className="h-5 w-5 text-primary" />
-                            Sukatan ng Panganib (Risk Profile)
+                            Risk Profile Assessment
                         </CardTitle>
                         <CardDescription>
-                            Understanding your financial situation in the Philippine context.
+                            Assess your financial situation and investment comfort level.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-6">
-                        {/* Filipino Nuances Section */}
+                        {/* Financial Situation Section */}
                         <div className="space-y-4 border-b pb-6">
-                            <h3 className="font-medium flex items-center gap-2 text-emerald-700">
-                                <Users className="h-4 w-4" /> Family & Livelihood
+                            <h3 className="font-medium flex items-center gap-2 text-primary">
+                                <Users className="h-4 w-4" /> Dependents & Livelihood
                             </h3>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                 <div className="space-y-2">
-                                    <Label>Family Members Supported (Sustento)</Label>
+                                    <Label>Number of Dependents</Label>
                                     <Input
                                         type="number"
                                         value={formData.familyDependencyRatio}
                                         onChange={(e) => setFormData({ ...formData, familyDependencyRatio: parseInt(e.target.value) || 0 })}
                                     />
-                                    <p className="text-xs text-muted-foreground">Number of extended family relying on you.</p>
+                                    <p className="text-xs text-muted-foreground">Family members financially relying on you.</p>
                                 </div>
 
                                 <div className="flex items-center space-x-2 pt-8">
@@ -143,8 +143,8 @@ export default function RiskProfileTab() {
                         </div>
 
                         <div className="space-y-4 border-b pb-6">
-                            <h3 className="font-medium flex items-center gap-2 text-rose-700">
-                                <Wallet className="h-4 w-4" /> Debt & Cash Flow
+                            <h3 className="font-medium flex items-center gap-2 text-primary">
+                                <Wallet className="h-4 w-4" /> Income & Debt
                             </h3>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -158,92 +158,84 @@ export default function RiskProfileTab() {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>Monthly Debt Payments (Utang)</Label>
+                                    <Label>Monthly Debt Payments</Label>
                                     <Input
                                         type="number"
                                         value={formData.monthlyDebtService}
                                         onChange={(e) => setFormData({ ...formData, monthlyDebtService: e.target.value })}
                                         placeholder="0.00"
                                     />
-                                    <p className="text-xs text-muted-foreground">Credit cards, loans, etc.</p>
+                                    <p className="text-xs text-muted-foreground">Total monthly loan repayments.</p>
                                 </div>
                             </div>
                         </div>
 
                         <div className="space-y-4">
-                            <h3 className="font-medium">Self-Assessment</h3>
-                            <div className="space-y-3">
-                                <Label>How would you describe your investment knowledge?</Label>
-                                <RadioGroup
-                                    value={formData.financialKnowledge}
-                                    onValueChange={(v) => setFormData({ ...formData, financialKnowledge: v })}
-                                    className="flex gap-4"
-                                >
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="low" id="k-low" />
-                                        <Label htmlFor="k-low">Beginner</Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="medium" id="k-med" />
-                                        <Label htmlFor="k-med">Average</Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <RadioGroupItem value="high" id="k-high" />
-                                        <Label htmlFor="k-high">Advanced</Label>
-                                    </div>
-                                </RadioGroup>
-                            </div>
+                            <h3 className="font-medium">Risk Tolerance Scale (1-5)</h3>
 
-                            <div className="space-y-2">
-                                <Label>Base Risk Tolerance (0 - 100)</Label>
-                                <div className="flex items-center gap-4">
-                                    <input
-                                        type="range"
-                                        min="0" max="100"
-                                        value={formData.riskScore}
-                                        onChange={(e) => setFormData({ ...formData, riskScore: parseInt(e.target.value) })}
-                                        className="w-full"
-                                    />
-                                    <span className="font-bold w-12">{formData.riskScore}</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground">Move slider: 0 = Avoid loss at all costs, 100 = Maximize growth regardless of swings.</p>
+                            <div className="space-y-3">
+                                <Label>Self-Assessed Risk Level</Label>
+                                <RadioGroup
+                                    value={String(formData.riskScore)}
+                                    onValueChange={(v) => setFormData({ ...formData, riskScore: parseInt(v) })}
+                                    className="flex flex-wrap gap-4"
+                                >
+                                    {[
+                                        { val: "1", label: "Conservative", desc: "Preservation" },
+                                        { val: "2", label: "Mod. Conservative", desc: "Income" },
+                                        { val: "3", label: "Balanced", desc: "Growth & Income" },
+                                        { val: "4", label: "Growth", desc: "Total Return" },
+                                        { val: "5", label: "Aggressive", desc: "Max Growth" }
+                                    ].map((option) => (
+                                        <div key={option.val} className="flex items-center space-x-2 border p-3 rounded-lg hover:bg-slate-50 transition-colors w-full sm:w-auto">
+                                            <RadioGroupItem value={option.val} id={`r-${option.val}`} />
+                                            <div className="cursor-pointer">
+                                                <Label htmlFor={`r-${option.val}`} className="font-semibold cursor-pointer">{option.val} - {option.label}</Label>
+                                                <p className="text-xs text-muted-foreground">{option.desc}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </RadioGroup>
                             </div>
                         </div>
 
                         <Button onClick={handleSubmit} disabled={mutation.isPending} className="w-full">
-                            {mutation.isPending ? "Analyzing..." : "Update Risk Profile"}
+                            {mutation.isPending ? "Updating Profile..." : "Save Risk Profile"}
                         </Button>
                     </CardContent>
                 </Card>
             </div>
 
             <div className="space-y-6">
-                <Card className={`border-t-4 ${simulatedAdjustment.score > 50 ? 'border-t-emerald-500' : 'border-t-amber-500'}`}>
+                <Card className={`border-t-4 ${formData.riskScore >= 4 ? 'border-t-emerald-500' : 'border-t-blue-500'}`}>
                     <CardHeader>
-                        <CardTitle>Your Risk Score</CardTitle>
+                        <CardTitle>Current Risk Level</CardTitle>
                     </CardHeader>
                     <CardContent className="text-center space-y-4">
-                        <div className="relative h-32 w-32 mx-auto flex items-center justify-center border-4 rounded-full border-muted">
-                            <div className="text-3xl font-bold">{simulatedAdjustment.score}</div>
+                        <div className="relative h-32 w-32 mx-auto flex items-center justify-center border-4 rounded-full border-muted bg-slate-50">
+                            <div className="text-4xl font-bold text-primary">{formData.riskScore}</div>
                         </div>
                         <div>
                             <div className="text-lg font-medium text-muted-foreground">
-                                {simulatedAdjustment.score < 30 ? "Conservative" : simulatedAdjustment.score > 70 ? "Aggressive" : "Moderate"}
+                                {formData.riskScore <= 1.5 ? "Conservative" :
+                                    formData.riskScore <= 2.5 ? "Moderately Conservative" :
+                                        formData.riskScore <= 3.5 ? "Balanced" :
+                                            formData.riskScore <= 4.5 ? "Growth" : "Aggressive"}
                             </div>
-                            <p className="text-sm mt-2 italic">"{simulatedAdjustment.reason}"</p>
+                            <Progress value={formData.riskScore * 20} className="h-2 mt-4" />
                         </div>
                     </CardContent>
                 </Card>
 
                 {/* Warnings based on Logic */}
                 {Number(formData.monthlyDebtService) > 0 && Number(formData.netIncome) > 0 &&
-                    (Number(formData.monthlyDebtService) / Number(formData.netIncome) > 0.3) && (
+                    (Number(formData.monthlyDebtService) / Number(formData.netIncome) > 0.35) && (
                         <Alert variant="destructive">
                             <AlertTriangle className="h-4 w-4" />
-                            <AlertTitle>Debt Priority Warning</AlertTitle>
+                            <AlertTitle>High Debt Ratio</AlertTitle>
                             <AlertDescription>
-                                Your debt service ratio is high ({Math.round((Number(formData.monthlyDebtService) / Number(formData.netIncome)) * 100)}%).
-                                It is recommended to <strong>pay off high-interest debt</strong> before making significant investments.
+                                Your debt service ratio is {Math.round((Number(formData.monthlyDebtService) / Number(formData.netIncome)) * 100)}% (Recommended: &lt;35%).
+                                Consider reducing debt before aggressive investing.
                             </AlertDescription>
                         </Alert>
                     )}
