@@ -43,31 +43,39 @@ export default function NBA() {
   const mockMLActions = [
     {
       id: 999,
-      clientId: 1, // Juan
+      clientId: 1,
       trigger: 'churn_risk',
-      title: 'Silent Attrition Risk',
-      description: 'Client login frequency dropped 60%. Withdrawals increased. High risk of churn.',
+      action: 'Silent Attrition Risk',
+      reason: 'Client login frequency dropped 60%. Withdrawals increased. High risk of churn.',
       urgency: 'critical',
       urgencyScore: 99,
-      recommendation: 'Schedule Retention Call',
-      impact: 'Prevent $50k Outflow',
+      uplift: 'Prevent $50k Outflow',
       client: clients?.find(c => c.id === 1),
       icon: AlertTriangle,
-      category: 'critical'
+      category: 'critical',
+      script: {
+        opening: "I noticed we haven't connected in a while, and I wanted to check in personally.",
+        rationale: "Your account activity suggests you might have some concerns. I'd love to understand how we can better serve you.",
+        close: "Can we schedule a call this week to discuss your needs?"
+      }
     },
     {
       id: 998,
-      clientId: 2, // Maria
+      clientId: 2,
       trigger: 'tax_harvest',
-      title: 'Tax Harvesting Opportunity',
-      description: 'Client has significant unrealized losses in Fixed Income that can offset Equity gains.',
+      action: 'Tax Harvesting Opportunity',
+      reason: 'Client has significant unrealized losses in Fixed Income that can offset Equity gains.',
       urgency: 'medium',
       urgencyScore: 60,
-      recommendation: 'Propose Tax Swap',
-      impact: 'Save $3,200 Tax',
+      uplift: 'Save $3,200 Tax',
       client: clients?.find(c => c.id === 2),
       icon: Coins,
-      category: 'opportunity'
+      category: 'opportunity',
+      script: {
+        opening: "I've identified a tax optimization opportunity in your portfolio.",
+        rationale: "By strategically selling some underperforming bonds and reinvesting, we can offset your capital gains and save approximately $3,200 in taxes.",
+        close: "Would you like me to prepare a detailed proposal for this tax-loss harvesting strategy?"
+      }
     }
   ];
 
@@ -89,9 +97,9 @@ export default function NBA() {
 
   const handleQuickAction = (action: any) => {
     if (action.trigger === 'drift') {
-      setLocation('/financial-plan?tab=goals'); // Ideally deep link to portfolio
+      setLocation('/plan?tab=goals');
     } else if (action.trigger === 'investment_topup') {
-      setLocation('/financial-plan?tab=goals');
+      setLocation('/plan?tab=goals');
     }
   };
 

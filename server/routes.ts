@@ -249,6 +249,19 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/goals/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const goal = await storage.getGoal(id);
+      if (!goal) {
+        return res.status(404).json({ error: "Goal not found" });
+      }
+      res.json(goal);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch goal" });
+    }
+  });
+
   app.get("/api/goals/:id/analysis", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
