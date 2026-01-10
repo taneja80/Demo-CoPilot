@@ -226,3 +226,55 @@ export type InsertPensionProfile = z.infer<typeof insertPensionProfileSchema>;
 
 export type PeraAccount = typeof peraAccounts.$inferSelect;
 export type InsertPeraAccount = z.infer<typeof insertPeraAccountSchema>;
+
+// Client Events for unified timeline tracking
+export const clientEvents = pgTable("client_events", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  eventType: text("event_type").notNull(), // meeting, call, email, portfolio_change, action_taken, document, note
+  title: text("title").notNull(),
+  description: text("description"),
+  outcome: text("outcome"), // Summarize what was discussed/decided
+  relatedEntityType: text("related_entity_type"), // portfolio, goal, action, insight
+  relatedEntityId: integer("related_entity_id"),
+  scheduledDate: text("scheduled_date"), // For future meetings
+  completedDate: text("completed_date"), // When it actually happened
+  status: text("status").default("completed"), // scheduled, completed, cancelled
+  metadata: jsonb("metadata"), // Additional context (attendees, location, etc)
+  createdAt: timestamp("created_at").defaultNow(),
+  createdBy: text("created_by").default("system"), // FA name or "system" for auto-generated
+});
+
+// Tasks for post-meeting follow-ups and reminders
+export const tasks = pgTable("tasks", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  eventId: integer("event_id").references(() => clientEvents.id), // Link to originating meeting/event
+  title: text("title").notNull(),
+  description: text("description"),
+  taskType: text("task_type").notNull(), // follow_up, document_request, proposal, review, call, email
+  priority: text("priority").default("medium"), // high, medium, low
+  dueDate: text("due_date").notNull(),
+  reminderDate: text("reminder_date"), // When to send reminder
+  status: text("status").default("pending"), // pending, in_progress, completed, cancelled
+  assignedTo: text("assigned_to"), // FA name
+  completedAt: text("completed_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertClientEventSchema = createInsertSchema(clientEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertTaskSchema = createInsertSchema(tasks).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type ClientEvent = typeof clientEvents.$inferSelect;
+export type InsertClientEvent = z.infer<typeof insertClientEventSchema>;
+
+export type Task = typeof tasks.$inferSelect;
+export type InsertTask = z.infer<typeof insertTaskSchema>;

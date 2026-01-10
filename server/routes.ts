@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { FinancialEngine } from "../shared/financial-engine";
-import { insertClientSchema, insertPortfolioSchema, insertHoldingSchema, insertInsightSchema, insertActionSchema, insertMastModelSchema, insertGoalSchema, insertPensionProfileSchema, insertPeraAccountSchema, insertRiskProfileSchema } from "../shared/schema";
+import { insertClientSchema, insertPortfolioSchema, insertHoldingSchema, insertInsightSchema, insertActionSchema, insertMastModelSchema, insertGoalSchema, insertPensionProfileSchema, insertPeraAccountSchema, insertRiskProfileSchema, insertClientEventSchema, insertTaskSchema } from "../shared/schema";
 import { registerDoraRoutes } from "./dora";
 
 export async function registerRoutes(
@@ -379,6 +379,109 @@ export async function registerRoutes(
       res.status(201).json(profile);
     } catch (error) {
       res.status(400).json({ error: "Invalid risk profile data" });
+    }
+  });
+
+  // Client Events (Timeline)
+  app.get("/api/events/client/:clientId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const events = await storage.getClientEventsByClientId(clientId);
+      res.json(events);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch client events" });
+    }
+  });
+
+  app.get("/api/events/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const event = await storage.getClientEvent(id);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+      res.json(event);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch event" });
+    }
+  });
+
+  app.post("/api/events", async (req, res) => {
+    try {
+      const validatedData = insertClientEventSchema.parse(req.body);
+      const event = await storage.createClientEvent(validatedData);
+      res.status(201).json(event);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid event data" });
+    }
+  });
+
+  app.patch("/api/events/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const event = await storage.updateClientEvent(id, req.body);
+      if (!event) {
+        return res.status(404).json({ error: "Event not found" });
+      }
+      res.json(event);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to update event" });
+    }
+  });
+
+  // Tasks (Follow-ups)
+  app.get("/api/tasks/client/:clientId", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const tasks = await storage.getTasksByClientId(clientId);
+      res.json(tasks);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch tasks" });
+    }
+  });
+
+  app.get("/api/tasks/pending", async (req, res) => {
+    try {
+      const tasks = await storage.getPendingTasks();
+      res.json(tasks);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch pending tasks" });
+    }
+  });
+
+  app.get("/api/tasks/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const task = await storage.getTask(id);
+      if (!task) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+      res.json(task);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch task" });
+    }
+  });
+
+  app.post("/api/tasks", async (req, res) => {
+    try {
+      const validatedData = insertTaskSchema.parse(req.body);
+      const task = await storage.createTask(validatedData);
+      res.status(201).json(task);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid task data" });
+    }
+  });
+
+  app.patch("/api/tasks/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const task = await storage.updateTask(id, req.body);
+      if (!task) {
+        return res.status(404).json({ error: "Task not found" });
+      }
+      res.json(task);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to update task" });
     }
   });
 

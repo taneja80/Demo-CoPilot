@@ -20,7 +20,11 @@ import type {
   PeraAccount,
   InsertPeraAccount,
   RiskProfile,
-  InsertRiskProfile
+  InsertRiskProfile,
+  ClientEvent,
+  InsertClientEvent,
+  Task,
+  InsertTask
 } from "../shared/schema";
 
 export interface IStorage {
@@ -77,6 +81,19 @@ export interface IStorage {
   // Risk Profiles
   getRiskProfileByClientId(clientId: number): Promise<RiskProfile | undefined>;
   createRiskProfile(profile: InsertRiskProfile): Promise<RiskProfile>;
+
+  // Client Events (Timeline)
+  getClientEventsByClientId(clientId: number): Promise<ClientEvent[]>;
+  getClientEvent(id: number): Promise<ClientEvent | undefined>;
+  createClientEvent(event: InsertClientEvent): Promise<ClientEvent>;
+  updateClientEvent(id: number, event: Partial<InsertClientEvent>): Promise<ClientEvent | undefined>;
+
+  // Tasks (Follow-ups)
+  getTasksByClientId(clientId: number): Promise<Task[]>;
+  getPendingTasks(): Promise<Task[]>;
+  getTask(id: number): Promise<Task | undefined>;
+  createTask(task: InsertTask): Promise<Task>;
+  updateTask(id: number, task: Partial<InsertTask>): Promise<Task | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -91,6 +108,8 @@ export class MemStorage implements IStorage {
   private pensionProfiles: Map<number, PensionProfile> = new Map();
   private peraAccounts: Map<number, PeraAccount> = new Map();
   private riskProfiles: Map<number, RiskProfile> = new Map();
+  private clientEvents: Map<number, ClientEvent> = new Map();
+  private tasks: Map<number, Task> = new Map();
 
   private currentId = {
     clients: 1,
@@ -104,6 +123,8 @@ export class MemStorage implements IStorage {
     pensionProfiles: 1,
     peraAccounts: 1,
     riskProfiles: 1,
+    clientEvents: 1,
+    tasks: 1,
   };
 
   constructor() {
@@ -757,6 +778,154 @@ export class MemStorage implements IStorage {
       amount: "100000",
       status: "completed"
     });
+
+    // --- Client Events (Timeline) ---
+    // Maria Santos - Client 1
+    this.createClientEvent({
+      clientId: 1,
+      eventType: "meeting",
+      title: "Quarterly Portfolio Review",
+      description: "Discussed Q4 performance and 2024 outlook. Client expressed interest in ESG investments.",
+      outcome: "Agreed to explore ESG fund options. Follow-up scheduled for product presentation.",
+      completedDate: "2024-01-15",
+      status: "completed",
+      createdBy: "Juan dela Cruz",
+      metadata: { attendees: ["Maria Santos", "Juan dela Cruz"], location: "Branch Office", duration: "45 mins" }
+    });
+
+    this.createClientEvent({
+      clientId: 1,
+      eventType: "call",
+      title: "Follow-up on ESG Products",
+      description: "Presented Clean Energy Tech fund details over phone.",
+      outcome: "Client requested fact sheet and prospectus. Will review with spouse.",
+      completedDate: "2024-02-05",
+      status: "completed",
+      createdBy: "Juan dela Cruz"
+    });
+
+    this.createClientEvent({
+      clientId: 1,
+      eventType: "portfolio_change",
+      title: "Portfolio Rebalancing Executed",
+      description: "Reduced equity exposure by 5%, moved to bond fund as per risk alignment discussion.",
+      relatedEntityType: "portfolio",
+      relatedEntityId: 1,
+      completedDate: "2024-02-20",
+      status: "completed",
+      createdBy: "system"
+    });
+
+    this.createClientEvent({
+      clientId: 1,
+      eventType: "email",
+      title: "Retirement Gap Analysis Report Sent",
+      description: "Emailed comprehensive retirement projection showing 15% shortfall.",
+      completedDate: "2024-03-01",
+      status: "completed",
+      createdBy: "Juan dela Cruz"
+    });
+
+    this.createClientEvent({
+      clientId: 1,
+      eventType: "meeting",
+      title: "Annual Review Meeting",
+      scheduledDate: "2024-03-25",
+      status: "scheduled",
+      createdBy: "Juan dela Cruz",
+      metadata: { attendees: ["Maria Santos", "Juan dela Cruz"], location: "Video Call", agenda: ["Performance review", "Goal tracking", "Retirement top-up discussion"] }
+    });
+
+    // Jose Rizal - Client 2
+    this.createClientEvent({
+      clientId: 2,
+      eventType: "meeting",
+      title: "Initial Retirement Planning Session",
+      description: "Comprehensive retirement needs analysis. Discussed pension gap and PERA benefits.",
+      outcome: "Client agreed to open PERA account. Will gather documents.",
+      completedDate: "2024-02-10",
+      status: "completed",
+      createdBy: "Juan dela Cruz"
+    });
+
+    this.createClientEvent({
+      clientId: 2,
+      eventType: "document",
+      title: "PERA Account Application Submitted",
+      description: "Processed PERA Key application with BDO.",
+      completedDate: "2024-02-28",
+      status: "completed",
+      createdBy: "Juan dela Cruz"
+    });
+
+    // Andres Bonifacio - Client 3
+    this.createClientEvent({
+      clientId: 3,
+      eventType: "action_taken",
+      title: "Cash Drag Recommendation Implemented",
+      description: "Deployed idle cash into short-term bond fund as per NBA recommendation.",
+      relatedEntityType: "action",
+      completedDate: "2024-03-08",
+      status: "completed",
+      createdBy: "Juan dela Cruz"
+    });
+
+    // --- Tasks (Follow-ups) ---
+    this.createTask({
+      clientId: 1,
+      title: "Send ESG Fund Comparison Report",
+      description: "Prepare and send comparison of 3 ESG fund options with performance data",
+      taskType: "document_request",
+      priority: "high",
+      dueDate: "2024-03-20",
+      reminderDate: "2024-03-18",
+      status: "pending",
+      assignedTo: "Juan dela Cruz"
+    });
+
+    this.createTask({
+      clientId: 1,
+      title: "Prepare Annual Review Deck",
+      description: "Generate personalized presentation for March 25 meeting with YTD performance, goal progress, and recommendations",
+      taskType: "proposal",
+      priority: "high",
+      dueDate: "2024-03-23",
+      status: "pending",
+      assignedTo: "Juan dela Cruz"
+    });
+
+    this.createTask({
+      clientId: 1,
+      title: "Retirement Top-up Follow-up Call",
+      description: "Discuss monthly contribution increase options to close retirement gap",
+      taskType: "call",
+      priority: "medium",
+      dueDate: "2024-03-28",
+      status: "pending",
+      assignedTo: "Juan dela Cruz"
+    });
+
+    this.createTask({
+      clientId: 2,
+      title: "Verify PERA Account Activation",
+      description: "Check if PERA Key account is now active and ready for first contribution",
+      taskType: "follow_up",
+      priority: "medium",
+      dueDate: "2024-03-15",
+      status: "in_progress",
+      assignedTo: "Juan dela Cruz"
+    });
+
+    this.createTask({
+      clientId: 3,
+      title: "Portfolio Rebalancing Review",
+      description: "Review equity drift and propose rebalancing strategy",
+      taskType: "review",
+      priority: "high",
+      dueDate: "2024-03-18",
+      status: "pending",
+      assignedTo: "Juan dela Cruz"
+    });
   }
 
   // Clients
@@ -1033,6 +1202,93 @@ export class MemStorage implements IStorage {
     };
     this.riskProfiles.set(id, newProfile);
     return newProfile;
+  }
+
+  // Client Events (Timeline)
+  async getClientEventsByClientId(clientId: number): Promise<ClientEvent[]> {
+    return Array.from(this.clientEvents.values())
+      .filter(e => e.clientId === clientId)
+      .sort((a, b) => {
+        const dateA = a.completedDate || a.scheduledDate || '';
+        const dateB = b.completedDate || b.scheduledDate || '';
+        return dateB.localeCompare(dateA); // Most recent first
+      });
+  }
+
+  async getClientEvent(id: number): Promise<ClientEvent | undefined> {
+    return this.clientEvents.get(id);
+  }
+
+  async createClientEvent(event: InsertClientEvent): Promise<ClientEvent> {
+    const id = this.currentId.clientEvents++;
+    const newEvent: ClientEvent = {
+      ...event,
+      id,
+      createdAt: new Date(),
+      description: event.description ?? null,
+      outcome: event.outcome ?? null,
+      relatedEntityType: event.relatedEntityType ?? null,
+      relatedEntityId: event.relatedEntityId ?? null,
+      scheduledDate: event.scheduledDate ?? null,
+      completedDate: event.completedDate ?? null,
+      status: event.status ?? "completed",
+      metadata: event.metadata ?? null,
+      createdBy: event.createdBy ?? "system"
+    };
+    this.clientEvents.set(id, newEvent);
+    return newEvent;
+  }
+
+  async updateClientEvent(id: number, event: Partial<InsertClientEvent>): Promise<ClientEvent | undefined> {
+    const existing = this.clientEvents.get(id);
+    if (!existing) return undefined;
+    const updated = { ...existing, ...event };
+    this.clientEvents.set(id, updated);
+    return updated;
+  }
+
+  // Tasks (Follow-ups)
+  async getTasksByClientId(clientId: number): Promise<Task[]> {
+    return Array.from(this.tasks.values())
+      .filter(t => t.clientId === clientId)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate)); // Earliest due first
+  }
+
+  async getPendingTasks(): Promise<Task[]> {
+    return Array.from(this.tasks.values())
+      .filter(t => t.status === "pending" || t.status === "in_progress")
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  }
+
+  async getTask(id: number): Promise<Task | undefined> {
+    return this.tasks.get(id);
+  }
+
+  async createTask(task: InsertTask): Promise<Task> {
+    const id = this.currentId.tasks++;
+    const newTask: Task = {
+      ...task,
+      id,
+      createdAt: new Date(),
+      description: task.description ?? null,
+      priority: task.priority ?? "medium",
+      reminderDate: task.reminderDate ?? null,
+      status: task.status ?? "pending",
+      assignedTo: task.assignedTo ?? null,
+      completedAt: task.completedAt ?? null,
+      notes: task.notes ?? null,
+      eventId: task.eventId ?? null
+    };
+    this.tasks.set(id, newTask);
+    return newTask;
+  }
+
+  async updateTask(id: number, task: Partial<InsertTask>): Promise<Task | undefined> {
+    const existing = this.tasks.get(id);
+    if (!existing) return undefined;
+    const updated = { ...existing, ...task };
+    this.tasks.set(id, updated);
+    return updated;
   }
 }
 

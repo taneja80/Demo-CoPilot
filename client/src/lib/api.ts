@@ -1,4 +1,4 @@
-import type { Client, Portfolio, InsertPortfolio, Holding, Insight, Action, MastModel, Goal, InsertGoal, PensionProfile, InsertPensionProfile, PeraAccount, InsertPeraAccount, RiskProfile, InsertRiskProfile } from "@shared/schema";
+import type { Client, Portfolio, InsertPortfolio, Holding, Insight, Action, MastModel, Goal, InsertGoal, PensionProfile, InsertPensionProfile, PeraAccount, InsertPeraAccount, RiskProfile, InsertRiskProfile, ClientEvent, InsertClientEvent, Task, InsertTask } from "@shared/schema";
 
 const API_BASE = "/api";
 
@@ -153,6 +153,66 @@ export const api = {
   getGoalAnalysis: async (goalId: number) => {
     const res = await fetch(`${API_BASE}/goals/${goalId}/analysis`);
     if (!res.ok) throw new Error("Failed to analyze goal");
+    return res.json();
+  },
+
+  // Client Events (Timeline)
+  getClientEventsByClientId: async (clientId: number): Promise<ClientEvent[]> => {
+    const res = await fetch(`${API_BASE}/events/client/${clientId}`);
+    if (!res.ok) throw new Error("Failed to fetch client events");
+    return res.json();
+  },
+
+  createClientEvent: async (event: InsertClientEvent): Promise<ClientEvent> => {
+    const res = await fetch(`${API_BASE}/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(event),
+    });
+    if (!res.ok) throw new Error("Failed to create client event");
+    return res.json();
+  },
+
+  updateClientEvent: async (id: number, event: Partial<InsertClientEvent>): Promise<ClientEvent> => {
+    const res = await fetch(`${API_BASE}/events/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(event),
+    });
+    if (!res.ok) throw new Error("Failed to update client event");
+    return res.json();
+  },
+
+  // Tasks (Follow-ups)
+  getTasksByClientId: async (clientId: number): Promise<Task[]> => {
+    const res = await fetch(`${API_BASE}/tasks/client/${clientId}`);
+    if (!res.ok) throw new Error("Failed to fetch tasks");
+    return res.json();
+  },
+
+  getPendingTasks: async (): Promise<Task[]> => {
+    const res = await fetch(`${API_BASE}/tasks/pending`);
+    if (!res.ok) throw new Error("Failed to fetch pending tasks");
+    return res.json();
+  },
+
+  createTask: async (task: InsertTask): Promise<Task> => {
+    const res = await fetch(`${API_BASE}/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(task),
+    });
+    if (!res.ok) throw new Error("Failed to create task");
+    return res.json();
+  },
+
+  updateTask: async (id: number, task: Partial<InsertTask>): Promise<Task> => {
+    const res = await fetch(`${API_BASE}/tasks/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(task),
+    });
+    if (!res.ok) throw new Error("Failed to update task");
     return res.json();
   }
 };
