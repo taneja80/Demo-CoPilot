@@ -40,6 +40,8 @@ import { Check, ChevronsUpDown, PanelRight, Presentation, X } from 'lucide-react
 import { api } from '@/lib/api';
 import { DoraChat } from '../DoraChat';
 import { PresentationProvider, usePresentation } from '@/context/PresentationContext';
+import { useMarket } from '@/contexts/MarketContext';
+import { MarketSelector } from '../MarketSelector';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -57,6 +59,7 @@ import { MeetingNotes } from '../MeetingNotes';
 
 function AppShellContent({ children }: AppShellProps) {
   const { isPresentationMode, togglePresentationMode } = usePresentation();
+  const { formatCompactCurrency } = useMarket();
   const [location, setLocation] = useLocation();
   const searchParams = new URLSearchParams(window.location.search);
   const mode = searchParams.get('mode');
@@ -127,7 +130,7 @@ function AppShellContent({ children }: AppShellProps) {
   const clientContext = activeClient ? {
     name: activeClient.name,
     age: activeClient.age,
-    aum: `$${(Number(activeClient.aum) / 1000000).toFixed(1)}M`,
+    aum: formatCompactCurrency(Number(activeClient.aum)),
     riskProfile: activeClient.riskProfile,
     horizon: activeClient.timeHorizon,
     holdings: holdings?.map(h => ({ name: h.name, pct: Number(h.percentage) })) || [],
@@ -580,6 +583,8 @@ function AppShellContent({ children }: AppShellProps) {
               </Sheet>
             )}
 
+            <MarketSelector />
+            
             <Button variant="ghost" size="icon" className="relative text-muted-foreground hover:text-primary">
               <Bell className="size-5" />
               <span className="absolute top-2 right-2 size-2 bg-destructive rounded-full border-2 border-card" />

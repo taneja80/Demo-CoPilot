@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Target, TrendingUp, Calendar, Home, Heart, Users, Plane, Car, Wrench, MapPin, HandHeart, Building, Umbrella, GraduationCap, Briefcase } from "lucide-react";
 import AddGoalDialog from "./AddGoalDialog";
+import { useMarket } from "@/contexts/MarketContext";
 
 export default function GoalsTab() {
     const search = useSearch();
@@ -98,6 +99,7 @@ function shouldLinkToPortfolioBuilder(type: string) {
 
 function GoalCard({ goal }: { goal: any }) {
     const queryClient = useQueryClient();
+    const { formatCurrency } = useMarket();
 
     // Fetch Goal Analysis
     const { data: analysis } = useQuery({
@@ -164,11 +166,11 @@ function GoalCard({ goal }: { goal: any }) {
                     <div className="grid grid-cols-2 gap-4 text-sm">
                         <div>
                             <p className="text-muted-foreground text-xs mb-0.5">Current</p>
-                            <p className="font-semibold">₱{Number(goal.currentAmount).toLocaleString()}</p>
+                            <p className="font-semibold">{formatCurrency(goal.currentAmount)}</p>
                         </div>
                         <div>
                             <p className="text-muted-foreground text-xs mb-0.5">Target</p>
-                            <p className="font-semibold">₱{Number(goal.targetAmount).toLocaleString()}</p>
+                            <p className="font-semibold">{formatCurrency(goal.targetAmount)}</p>
                         </div>
                     </div>
 
@@ -177,7 +179,7 @@ function GoalCard({ goal }: { goal: any }) {
                         <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground text-xs">Required Top-up</span>
                             <span className="font-bold text-primary">
-                                {topUp > 0 ? `₱${topUp.toLocaleString()}/mo` : 'Fully Funded'}
+                                {topUp > 0 ? `${formatCurrency(topUp)}/mo` : 'Fully Funded'}
                             </span>
                         </div>
                         <div className="flex justify-between text-sm">
@@ -198,7 +200,7 @@ function GoalCard({ goal }: { goal: any }) {
                     {portfolio ? (
                         <div className="space-y-2">
                             <div className="bg-emerald-50 text-emerald-700 p-2 rounded text-xs text-center border border-emerald-200">
-                                Linked Portfolio: ₱{Number(portfolio.totalValue).toLocaleString()}
+                                Linked Portfolio: {formatCurrency(portfolio.totalValue)}
                             </div>
                             <Link href={`/builder?goalId=${goal.id}&goalType=${goal.type}`}>
                                 <Button variant="outline" className="w-full text-xs h-8">

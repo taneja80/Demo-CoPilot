@@ -13,6 +13,7 @@ import RiskProfileTab from "@/components/financial-plan/RiskProfileTab";
 import { ProspectForm, type ProspectData } from "@/components/ProspectForm";
 import { FinancialEngine } from "@shared/financial-engine";
 import { useToast } from "@/hooks/use-toast";
+import { useMarket } from "@/contexts/MarketContext";
 
 import { usePresentation } from "@/context/PresentationContext";
 
@@ -21,6 +22,7 @@ export default function FinancialPlan() {
     const [prospectData, setProspectData] = useState<ProspectData | null>(null);
     const { toast } = useToast();
     const { isPresentationMode } = usePresentation();
+    const { formatCurrency } = useMarket();
 
     const handleProspectSubmit = (data: ProspectData) => {
         setProspectData(data);
@@ -119,11 +121,11 @@ export default function FinancialPlan() {
                                             </div>
                                             <div>
                                                 <div className="text-muted-foreground">Initial Investment</div>
-                                                <div className="font-medium text-lg">${prospectData.investmentAmount?.toLocaleString()}</div>
+                                                <div className="font-medium text-lg">{formatCurrency(prospectData.investmentAmount || 0)}</div>
                                             </div>
                                             <div>
                                                 <div className="text-muted-foreground">Monthly Contribution</div>
-                                                <div className="font-medium text-lg">${prospectData.monthlyContribution?.toLocaleString()}</div>
+                                                <div className="font-medium text-lg">{formatCurrency(prospectData.monthlyContribution || 0)}</div>
                                             </div>
                                         </div>
                                     </CardContent>

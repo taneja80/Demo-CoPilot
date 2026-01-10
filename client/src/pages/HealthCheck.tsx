@@ -12,6 +12,7 @@ import type { Portfolio, Holding, Insight } from '@shared/schema';
 
 import { useSearch } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
+import { useMarket } from '@/contexts/MarketContext';
 
 export default function HealthCheck() {
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
@@ -20,6 +21,7 @@ export default function HealthCheck() {
   const [loading, setLoading] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
   const { toast } = useToast();
+  const { formatCurrency, formatCompactCurrency, market } = useMarket();
 
   const search = useSearch();
   const searchParams = new URLSearchParams(search);
@@ -138,7 +140,7 @@ Generated: ${new Date().toLocaleString()}
 
 PORTFOLIO SUMMARY
 -----------------
-Total AUM: ₱${Number(portfolio.totalValue).toLocaleString()}
+Total AUM: ${formatCurrency(portfolio.totalValue)}
 YTD Return: ${portfolio.ytdReturn}%
 Volatility: ${portfolio.volatility}%
 Sharpe Ratio: ${portfolio.sharpeRatio}
@@ -146,7 +148,7 @@ Max Drawdown: ${portfolio.maxDrawdown}%
 
 HOLDINGS
 --------
-${holdings.map(h => `${h.name}: ₱${Number(h.value).toLocaleString()} (${h.percentage}%)`).join('\n')}
+${holdings.map(h => `${h.name}: ${formatCurrency(h.value)} (${h.percentage}%)`).join('\n')}
 
 BIONIC INSIGHTS
 ---------------
@@ -174,7 +176,7 @@ ${insights.map(i => `[${i.priority.toUpperCase()}] ${i.title}: ${i.description}`
               <CardContent className="p-4">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Total AUM</p>
                 <div className="text-2xl font-serif font-bold mt-1 text-primary">
-                  ${(Number(portfolio.totalValue) / 1000000).toFixed(2)}M
+                  {formatCompactCurrency(portfolio.totalValue)}
                 </div>
               </CardContent>
             </Card>
