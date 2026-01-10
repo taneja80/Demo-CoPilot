@@ -5,8 +5,10 @@ import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Shield, TrendingUp, AlertTriangle } from "lucide-react";
+import { useMarket } from "@/contexts/MarketContext";
 
 export default function RetirementLab() {
+    const { formatCurrency } = useMarket();
     const search = useSearch();
     const searchParams = new URLSearchParams(search);
     const clientIdParam = searchParams.get('clientId');
@@ -51,7 +53,7 @@ export default function RetirementLab() {
                         <CardContent className="space-y-4">
                             <div className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
                                 <span className="text-sm text-muted-foreground">Monthly Contribution</span>
-                                <span className="font-semibold">₱{Number(profile.currentContribution).toLocaleString()}</span>
+                                <span className="font-semibold">{formatCurrency(profile.currentContribution)}</span>
                             </div>
                             <div className="flex justify-between items-center p-3 bg-muted/30 rounded-lg">
                                 <span className="text-sm text-muted-foreground">Years of Service</span>
@@ -62,7 +64,7 @@ export default function RetirementLab() {
                                     <span className="text-sm font-medium">Projected Monthly Pension</span>
                                     <span className="text-xl font-bold text-primary">
                                         {profile.projectedMonthlyPension
-                                            ? `₱${Number(profile.projectedMonthlyPension).toLocaleString()}`
+                                            ? formatCurrency(profile.projectedMonthlyPension)
                                             : 'Not calculated'}
                                     </span>
                                 </div>

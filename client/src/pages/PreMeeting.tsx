@@ -10,9 +10,11 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Download, Mail, Presentation, FileText, Sparkles, MessageSquare, Mic, PlayCircle, History, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { Transaction } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
+import { useMarket } from '@/contexts/MarketContext';
 
 export default function PreMeeting() {
   const [roleplayMode, setRoleplayMode] = useState(false);
+  const { formatCurrency } = useMarket();
 
   const { data: transactions } = useQuery<Transaction[]>({
     queryKey: ['/api/transactions/client/1'],
@@ -143,7 +145,7 @@ export default function PreMeeting() {
                         </div>
                         <div className="text-right">
                           <span className={`block font-bold text-sm ${tx.type === 'buy' ? 'text-green-600' : 'text-red-600'}`}>
-                            {tx.type === 'buy' ? '+' : '-'}₱{parseFloat(tx.amount).toLocaleString()}
+                            {tx.type === 'buy' ? '+' : '-'}{formatCurrency(parseFloat(tx.amount))}
                           </span>
                           <Badge variant="outline" className="text-[10px] h-5">{tx.status}</Badge>
                         </div>

@@ -5,8 +5,10 @@ import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PiggyBank, TrendingUp, Info } from "lucide-react";
+import { useMarket } from "@/contexts/MarketContext";
 
 export default function PeraManager() {
+    const { formatCurrency } = useMarket();
     const search = useSearch();
     const searchParams = new URLSearchParams(search);
     const clientIdParam = searchParams.get('clientId');
@@ -57,12 +59,12 @@ export default function PeraManager() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <p className="text-sm text-muted-foreground">Total Value</p>
-                                    <p className="text-2xl font-bold">₱{Number(account.totalValue).toLocaleString()}</p>
+                                    <p className="text-2xl font-bold">{formatCurrency(account.totalValue || 0)}</p>
                                 </div>
                                 <div>
                                     <p className="text-sm text-muted-foreground">YTD Contribution</p>
-                                    <p className="text-2xl font-bold text-emerald-600">₱{Number(account.yearToDateContribution).toLocaleString()}</p>
-                                    <p className="text-xs text-muted-foreground">of ₱{MAX_CONTRIBUTION.toLocaleString()} limit</p>
+                                    <p className="text-2xl font-bold text-emerald-600">{formatCurrency(account.yearToDateContribution || 0)}</p>
+                                    <p className="text-xs text-muted-foreground">of {formatCurrency(MAX_CONTRIBUTION)} limit</p>
                                 </div>
                             </div>
 
@@ -90,7 +92,7 @@ export default function PeraManager() {
                                 <div>
                                     <span className="text-sm text-blue-700">Estimated Tax Credit (5%)</span>
                                     <p className="text-xl font-bold text-blue-900">
-                                        ₱{(Number(account.yearToDateContribution) * 0.05).toLocaleString()}
+                                        {formatCurrency(Number(account.yearToDateContribution) * 0.05)}
                                     </p>
                                 </div>
                                 <div className="p-3 bg-white/50 rounded text-xs text-blue-800">

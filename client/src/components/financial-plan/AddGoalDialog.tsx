@@ -11,8 +11,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "@/hooks/use-toast";
+import { useMarket } from "@/contexts/MarketContext";
 
 export default function AddGoalDialog({ clientId }: { clientId: number }) {
+    const { market } = useMarket();
     const [open, setOpen] = useState(false);
     const queryClient = useQueryClient();
 
@@ -132,7 +134,7 @@ export default function AddGoalDialog({ clientId }: { clientId: number }) {
                                 name="targetAmount"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Target Amount (₱)</FormLabel>
+                                        <FormLabel>Target Amount ({market.currency.symbol})</FormLabel>
                                         <FormControl>
                                             <Input type="number" {...field} />
                                         </FormControl>
@@ -145,7 +147,7 @@ export default function AddGoalDialog({ clientId }: { clientId: number }) {
                                 name="currentAmount"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel>Current Savings (₱)</FormLabel>
+                                        <FormLabel>Current Savings ({market.currency.symbol})</FormLabel>
                                         <FormControl>
                                             <Input type="number" {...field} />
                                         </FormControl>
