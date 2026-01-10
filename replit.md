@@ -105,3 +105,44 @@ The platform includes AI-powered capabilities via Replit AI Integrations (OpenAI
 - **TypeScript**: Type checking across the entire codebase
 - **Vite**: Development server with HMR
 - **esbuild**: Production bundling for server code
+
+## Production Handover Notes
+
+### Key Files for IT Team
+| File | Purpose |
+| :--- | :--- |
+| `PRODUCTION_HANDOFF.md` | Comprehensive guide for Azure deployment |
+| `DEPLOYMENT.md` | Build and deployment instructions |
+| `AI_DEVELOPMENT_STRATEGY.md` | AI/ML best practices and patterns |
+| `DATA_REQUIREMENTS.md` | Data schema and integration requirements |
+| `server/storage_azure.ts` | Azure ADLS integration stub (implement methods) |
+| `server/ai-service.ts` | AI service layer (migrate to Azure OpenAI) |
+| `shared/schema.ts` | Complete database schema with Drizzle ORM |
+
+### Database Schema Overview
+The application uses 15 core tables:
+- **Core**: clients, portfolios, holdings, transactions
+- **Advisory**: goals, actions, insights, mastModels
+- **Philippines-specific**: pensionProfiles, peraAccounts, riskProfiles
+- **Productivity**: clientEvents, tasks, meetingNotes, meetingActionLinks
+- **Compliance**: complianceLogs
+
+### API Endpoints Summary
+- **Clients**: `/api/clients`, `/api/clients/:id`
+- **Portfolios**: `/api/portfolios/client/:clientId`
+- **Holdings**: `/api/holdings/portfolio/:portfolioId`, `/api/holdings/:id/explain`
+- **Actions**: `/api/actions`, `/api/actions/:id`
+- **Goals**: `/api/goals/client/:clientId`
+- **Events**: `/api/events/client/:clientId`
+- **Tasks**: `/api/tasks/client/:clientId`, `/api/tasks/pending`
+- **AI Features**: `/api/clients/:id/ai-brief`, `/api/clients/:id/generate-script`, `/api/clients/:id/behavioral-score`
+- **Compliance**: `/api/compliance-logs`, `/api/clients/:id/compliance-logs`
+- **Meeting Notes**: `/api/meeting-notes`, `/api/clients/:id/meeting-notes`
+
+### Running the Application
+```bash
+npm install        # Install dependencies
+npm run dev        # Start development server (port 5000)
+npm run build      # Build for production
+npm run db:push    # Push schema to PostgreSQL (requires DATABASE_URL)
+```

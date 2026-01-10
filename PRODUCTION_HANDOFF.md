@@ -85,11 +85,37 @@ AZURE_AD_TENANT_ID=...
 IFUNDS_API_BASE_URL=...
 ```
 
-## 5. Next Steps for IT Team
+## 5. AI/ML Features (Implemented)
+
+The prototype includes functional AI features powered by OpenAI that are ready for production migration:
+
+| Feature | Endpoint | Description |
+| :--- | :--- | :--- |
+| **AI Pre-Meeting Brief** | `GET /api/clients/:id/ai-brief` | Generates comprehensive meeting prep with executive summary, sentiment analysis, talking points |
+| **Dynamic Script Generator** | `POST /api/clients/:id/generate-script` | Creates personalized conversation scripts with topic/tone customization |
+| **Fund Explainability** | `GET /api/holdings/:id/explain` | Explains why specific funds suit client profiles |
+| **Behavioral NBA Scoring** | `GET /api/clients/:id/behavioral-score` | Calculates priority scores based on engagement signals |
+
+**For Production**: Replace the Replit AI Integration with Azure OpenAI by updating `server/ai-service.ts`.
+
+---
+
+## 6. Compliance & Audit Trail
+
+New tables support regulatory compliance:
+- `complianceLogs`: Tracks all advisor actions with audit fields
+- `meetingNotes`: Documents client meetings with sentiment tracking
+- `meetingActionLinks`: Links meeting discussions to follow-up tasks
+
+---
+
+## 7. Next Steps for IT Team
 
 1.  **Provision Resources**: Create the Azure RG containing App Service, Postgres, and AI Search.
 2.  **Pipeline Setup**: Connect this repo to Azure DevOps/GitHub Actions.
 3.  **Data Wiring**:
     *   Replace `server/storage.ts` with real Drizzle ORM implementation pointing to Postgres.
-    *   Implement `server/services/edlService.ts` to fetch from ADLS/Synapse.
-4.  **Containerize**: Ensure `Dockerfile` is optimized for the iFUNDS hosting environment.
+    *   Implement `server/storage_azure.ts` methods to connect to ADLS/Synapse.
+4.  **AI Migration**: Update `server/ai-service.ts` to use Azure OpenAI instead of Replit AI Integrations.
+5.  **Containerize**: Ensure `Dockerfile` is optimized for the iFUNDS hosting environment.
+6.  **Run Database Migrations**: Execute `npx drizzle-kit push` against production PostgreSQL.
