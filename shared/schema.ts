@@ -278,3 +278,80 @@ export type InsertClientEvent = z.infer<typeof insertClientEventSchema>;
 
 export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
+
+// Compliance Audit Logs for regulatory trail
+export const complianceLogs = pgTable("compliance_logs", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").references(() => clients.id),
+  advisorId: text("advisor_id").notNull(), // FA identifier
+  actionType: text("action_type").notNull(), // recommendation_made, script_generated, disclosure_given, suitability_check, client_consent, document_sent
+  actionDetails: text("action_details").notNull(), // What was recommended/discussed
+  complianceCategory: text("compliance_category").notNull(), // suitability, disclosure, kyc, aml, fiduciary
+  riskLevel: text("risk_level").default("low"), // low, medium, high
+  clientAcknowledged: boolean("client_acknowledged").default(false),
+  disclosuresProvided: jsonb("disclosures_provided"), // Array of disclosure types given
+  regulatoryReference: text("regulatory_reference"), // e.g., "SEC Rule 17a-4", "BSP Circular 857"
+  sessionId: text("session_id"), // Link related actions in same session
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  metadata: jsonb("metadata"), // Additional context
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Meeting Notes with linked action items
+export const meetingNotes = pgTable("meeting_notes", {
+  id: serial("id").primaryKey(),
+  clientId: integer("client_id").notNull().references(() => clients.id),
+  eventId: integer("event_id").references(() => clientEvents.id), // Link to calendar event
+  meetingDate: text("meeting_date").notNull(),
+  meetingType: text("meeting_type").notNull(), // annual_review, quarterly_review, ad_hoc, onboarding, rebalancing
+  attendees: text("attendees"), // Comma-separated names
+  agenda: text("agenda"),
+  discussionSummary: text("discussion_summary"),
+  clientSentiment: text("client_sentiment"), // positive, neutral, concerned, anxious
+  keyTopics: jsonb("key_topics"), // Array of topics discussed
+  decisionsMADE: jsonb("decisions_made"), // Array of decisions with client agreement
+  followUpRequired: boolean("follow_up_required").default(false),
+  nextMeetingDate: text("next_meeting_date"),
+  recordedBy: text("recorded_by").notNull(), // FA name
+  approvedBy: text("approved_by"), // Supervisor if required
+  status: text("status").default("draft"), // draft, finalized, approved
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Link table for meeting notes to action items
+export const meetingActionLinks = pgTable("meeting_action_links", {
+  id: serial("id").primaryKey(),
+  meetingNoteId: integer("meeting_note_id").notNull().references(() => meetingNotes.id),
+  taskId: integer("task_id").references(() => tasks.id),
+  actionId: integer("action_id").references(() => actions.id),
+  linkType: text("link_type").notNull(), // generated_from, discussed, assigned, completed
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertComplianceLogSchema = createInsertSchema(complianceLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertMeetingNoteSchema = createInsertSchema(meetingNotes).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertMeetingActionLinkSchema = createInsertSchema(meetingActionLinks).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type ComplianceLog = typeof complianceLogs.$inferSelect;
+export type InsertComplianceLog = z.infer<typeof insertComplianceLogSchema>;
+
+export type MeetingNote = typeof meetingNotes.$inferSelect;
+export type InsertMeetingNote = z.infer<typeof insertMeetingNoteSchema>;
+
+export type MeetingActionLink = typeof meetingActionLinks.$inferSelect;
+export type InsertMeetingActionLink = z.infer<typeof insertMeetingActionLinkSchema>;

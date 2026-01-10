@@ -24,7 +24,13 @@ import type {
   ClientEvent,
   InsertClientEvent,
   Task,
-  InsertTask
+  InsertTask,
+  ComplianceLog,
+  InsertComplianceLog,
+  MeetingNote,
+  InsertMeetingNote,
+  MeetingActionLink,
+  InsertMeetingActionLink
 } from "../shared/schema";
 
 export interface IStorage {
@@ -96,6 +102,21 @@ export interface IStorage {
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: number, task: Partial<InsertTask>): Promise<Task | undefined>;
   deleteTask(id: number): Promise<boolean>;
+
+  // Compliance Logs
+  getComplianceLogsByClientId(clientId: number): Promise<ComplianceLog[]>;
+  getComplianceLogsBySession(sessionId: string): Promise<ComplianceLog[]>;
+  createComplianceLog(log: InsertComplianceLog): Promise<ComplianceLog>;
+
+  // Meeting Notes
+  getMeetingNotesByClientId(clientId: number): Promise<MeetingNote[]>;
+  getMeetingNote(id: number): Promise<MeetingNote | undefined>;
+  createMeetingNote(note: InsertMeetingNote): Promise<MeetingNote>;
+  updateMeetingNote(id: number, note: Partial<InsertMeetingNote>): Promise<MeetingNote | undefined>;
+
+  // Meeting Action Links
+  getMeetingActionLinks(meetingNoteId: number): Promise<MeetingActionLink[]>;
+  createMeetingActionLink(link: InsertMeetingActionLink): Promise<MeetingActionLink>;
 }
 
 export class MemStorage implements IStorage {
@@ -112,6 +133,9 @@ export class MemStorage implements IStorage {
   private riskProfiles: Map<number, RiskProfile> = new Map();
   private clientEvents: Map<number, ClientEvent> = new Map();
   private tasks: Map<number, Task> = new Map();
+  private complianceLogs: Map<number, ComplianceLog> = new Map();
+  private meetingNotes: Map<number, MeetingNote> = new Map();
+  private meetingActionLinks: Map<number, MeetingActionLink> = new Map();
 
   private currentId = {
     clients: 1,
@@ -127,6 +151,9 @@ export class MemStorage implements IStorage {
     riskProfiles: 1,
     clientEvents: 1,
     tasks: 1,
+    complianceLogs: 1,
+    meetingNotes: 1,
+    meetingActionLinks: 1,
   };
 
   constructor() {
@@ -1299,6 +1326,101 @@ export class MemStorage implements IStorage {
 
   async deleteClientEvent(id: number): Promise<boolean> {
     return this.clientEvents.delete(id);
+  }
+
+  // Compliance Logs
+  async getComplianceLogsByClientId(clientId: number): Promise<ComplianceLog[]> {
+    return Array.from(this.complianceLogs.values())
+      .filter(log => log.clientId === clientId)
+      .sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
+  }
+
+  async getComplianceLogsBySession(sessionId: string): Promise<ComplianceLog[]> {
+    return Array.from(this.complianceLogs.values())
+      .filter(log => log.sessionId === sessionId)
+      .sort((a, b) => (a.createdAt?.getTime() || 0) - (b.createdAt?.getTime() || 0));
+  }
+
+  async createComplianceLog(log: InsertComplianceLog): Promise<ComplianceLog> {
+    const id = this.currentId.complianceLogs++;
+    const newLog: ComplianceLog = {
+      ...log,
+      id,
+      createdAt: new Date(),
+      clientId: log.clientId ?? null,
+      riskLevel: log.riskLevel ?? "low",
+      clientAcknowledged: log.clientAcknowledged ?? false,
+      disclosuresProvided: log.disclosuresProvided ?? null,
+      regulatoryReference: log.regulatoryReference ?? null,
+      sessionId: log.sessionId ?? null,
+      ipAddress: log.ipAddress ?? null,
+      userAgent: log.userAgent ?? null,
+      metadata: log.metadata ?? null,
+    };
+    this.complianceLogs.set(id, newLog);
+    return newLog;
+  }
+
+  // Meeting Notes
+  async getMeetingNotesByClientId(clientId: number): Promise<MeetingNote[]> {
+    return Array.from(this.meetingNotes.values())
+      .filter(note => note.clientId === clientId)
+      .sort((a, b) => b.meetingDate.localeCompare(a.meetingDate));
+  }
+
+  async getMeetingNote(id: number): Promise<MeetingNote | undefined> {
+    return this.meetingNotes.get(id);
+  }
+
+  async createMeetingNote(note: InsertMeetingNote): Promise<MeetingNote> {
+    const id = this.currentId.meetingNotes++;
+    const newNote: MeetingNote = {
+      ...note,
+      id,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      eventId: note.eventId ?? null,
+      attendees: note.attendees ?? null,
+      agenda: note.agenda ?? null,
+      discussionSummary: note.discussionSummary ?? null,
+      clientSentiment: note.clientSentiment ?? null,
+      keyTopics: note.keyTopics ?? null,
+      decisionsMADE: note.decisionsMADE ?? null,
+      followUpRequired: note.followUpRequired ?? false,
+      nextMeetingDate: note.nextMeetingDate ?? null,
+      approvedBy: note.approvedBy ?? null,
+      status: note.status ?? "draft",
+    };
+    this.meetingNotes.set(id, newNote);
+    return newNote;
+  }
+
+  async updateMeetingNote(id: number, note: Partial<InsertMeetingNote>): Promise<MeetingNote | undefined> {
+    const existing = this.meetingNotes.get(id);
+    if (!existing) return undefined;
+    const updated = { ...existing, ...note, updatedAt: new Date() };
+    this.meetingNotes.set(id, updated);
+    return updated;
+  }
+
+  // Meeting Action Links
+  async getMeetingActionLinks(meetingNoteId: number): Promise<MeetingActionLink[]> {
+    return Array.from(this.meetingActionLinks.values())
+      .filter(link => link.meetingNoteId === meetingNoteId);
+  }
+
+  async createMeetingActionLink(link: InsertMeetingActionLink): Promise<MeetingActionLink> {
+    const id = this.currentId.meetingActionLinks++;
+    const newLink: MeetingActionLink = {
+      ...link,
+      id,
+      createdAt: new Date(),
+      taskId: link.taskId ?? null,
+      actionId: link.actionId ?? null,
+      notes: link.notes ?? null,
+    };
+    this.meetingActionLinks.set(id, newLink);
+    return newLink;
   }
 }
 

@@ -2,8 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { FinancialEngine } from "../shared/financial-engine";
-import { insertClientSchema, insertPortfolioSchema, insertHoldingSchema, insertInsightSchema, insertActionSchema, insertMastModelSchema, insertGoalSchema, insertPensionProfileSchema, insertPeraAccountSchema, insertRiskProfileSchema, insertClientEventSchema, insertTaskSchema } from "../shared/schema";
+import { insertClientSchema, insertPortfolioSchema, insertHoldingSchema, insertInsightSchema, insertActionSchema, insertMastModelSchema, insertGoalSchema, insertPensionProfileSchema, insertPeraAccountSchema, insertRiskProfileSchema, insertClientEventSchema, insertTaskSchema, insertComplianceLogSchema, insertMeetingNoteSchema, insertMeetingActionLinkSchema } from "../shared/schema";
 import { registerDoraRoutes } from "./dora";
+import { generatePreMeetingBrief, generateDynamicScript, generateFundExplanation, calculateBehavioralNBAScore } from "./ai-service";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -508,6 +509,239 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to delete event" });
+    }
+  });
+
+  // Compliance Logs
+  app.get("/api/clients/:clientId/compliance-logs", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const logs = await storage.getComplianceLogsByClientId(clientId);
+      res.json(logs);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch compliance logs" });
+    }
+  });
+
+  app.get("/api/compliance-logs/session/:sessionId", async (req, res) => {
+    try {
+      const sessionId = req.params.sessionId;
+      const logs = await storage.getComplianceLogsBySession(sessionId);
+      res.json(logs);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch compliance logs" });
+    }
+  });
+
+  app.post("/api/compliance-logs", async (req, res) => {
+    try {
+      const validatedData = insertComplianceLogSchema.parse(req.body);
+      const log = await storage.createComplianceLog(validatedData);
+      res.status(201).json(log);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid compliance log data" });
+    }
+  });
+
+  // Meeting Notes
+  app.get("/api/clients/:clientId/meeting-notes", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const notes = await storage.getMeetingNotesByClientId(clientId);
+      res.json(notes);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch meeting notes" });
+    }
+  });
+
+  app.get("/api/meeting-notes/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const note = await storage.getMeetingNote(id);
+      if (!note) {
+        return res.status(404).json({ error: "Meeting note not found" });
+      }
+      const links = await storage.getMeetingActionLinks(id);
+      res.json({ ...note, actionLinks: links });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch meeting note" });
+    }
+  });
+
+  app.post("/api/meeting-notes", async (req, res) => {
+    try {
+      const validatedData = insertMeetingNoteSchema.parse(req.body);
+      const note = await storage.createMeetingNote(validatedData);
+      res.status(201).json(note);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid meeting note data" });
+    }
+  });
+
+  app.patch("/api/meeting-notes/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const note = await storage.updateMeetingNote(id, req.body);
+      if (!note) {
+        return res.status(404).json({ error: "Meeting note not found" });
+      }
+      res.json(note);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to update meeting note" });
+    }
+  });
+
+  // Meeting Action Links
+  app.post("/api/meeting-action-links", async (req, res) => {
+    try {
+      const validatedData = insertMeetingActionLinkSchema.parse(req.body);
+      const link = await storage.createMeetingActionLink(validatedData);
+      res.status(201).json(link);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid meeting action link data" });
+    }
+  });
+
+  // AI-Generated Pre-Meeting Brief
+  app.get("/api/clients/:clientId/ai-brief", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const client = await storage.getClient(clientId);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+
+      const portfolio = await storage.getPortfolioByClientId(clientId);
+      const holdings = portfolio ? await storage.getHoldingsByPortfolioId(portfolio.id) : [];
+      const goals = await storage.getGoalsByClientId(clientId);
+      const actions = await storage.getActionsByClientId(clientId);
+      const events = await storage.getClientEventsByClientId(clientId);
+      const riskProfile = await storage.getRiskProfileByClientId(clientId);
+
+      const brief = await generatePreMeetingBrief({
+        client,
+        portfolio,
+        holdings,
+        goals,
+        actions,
+        events,
+        riskProfile,
+      });
+
+      // Log compliance for AI brief generation
+      await storage.createComplianceLog({
+        clientId,
+        advisorId: "system",
+        actionType: "ai_brief_generated",
+        actionDetails: `AI pre-meeting brief generated for client ${client.name}`,
+        complianceCategory: "disclosure",
+        riskLevel: "low",
+        metadata: { briefLength: brief.length },
+      });
+
+      res.json({ brief });
+    } catch (error) {
+      console.error("Error generating AI brief:", error);
+      res.status(500).json({ error: "Failed to generate AI brief" });
+    }
+  });
+
+  // AI-Generated Dynamic Script
+  app.post("/api/clients/:clientId/generate-script", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const { topic, tone } = req.body;
+
+      const client = await storage.getClient(clientId);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+
+      const portfolio = await storage.getPortfolioByClientId(clientId);
+      const goals = await storage.getGoalsByClientId(clientId);
+      const riskProfile = await storage.getRiskProfileByClientId(clientId);
+
+      const result = await generateDynamicScript(
+        { client, portfolio, goals, riskProfile },
+        topic || "portfolio review",
+        tone || "casual"
+      );
+
+      // Log compliance for script generation
+      await storage.createComplianceLog({
+        clientId,
+        advisorId: "system",
+        actionType: "script_generated",
+        actionDetails: `AI script generated for topic: ${topic}`,
+        complianceCategory: "disclosure",
+        disclosuresProvided: result.disclosures,
+        riskLevel: "medium",
+      });
+
+      res.json(result);
+    } catch (error) {
+      console.error("Error generating script:", error);
+      res.status(500).json({ error: "Failed to generate script" });
+    }
+  });
+
+  // Fund Explainability
+  app.get("/api/holdings/:holdingId/explain", async (req, res) => {
+    try {
+      const holdingId = parseInt(req.params.holdingId);
+      const clientId = parseInt(req.query.clientId as string);
+
+      if (!clientId) {
+        return res.status(400).json({ error: "clientId query parameter required" });
+      }
+
+      const client = await storage.getClient(clientId);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+
+      const portfolio = await storage.getPortfolioByClientId(clientId);
+      if (!portfolio) {
+        return res.status(404).json({ error: "Portfolio not found" });
+      }
+
+      const holdings = await storage.getHoldingsByPortfolioId(portfolio.id);
+      const holding = holdings.find(h => h.id === holdingId);
+      if (!holding) {
+        return res.status(404).json({ error: "Holding not found" });
+      }
+
+      const goals = await storage.getGoalsByClientId(clientId);
+      const explanation = await generateFundExplanation(holding, {
+        riskProfile: client.riskProfile,
+        goals: goals.map(g => g.name),
+        timeHorizon: client.timeHorizon,
+      });
+
+      res.json({ explanation, holding });
+    } catch (error) {
+      console.error("Error generating fund explanation:", error);
+      res.status(500).json({ error: "Failed to generate explanation" });
+    }
+  });
+
+  // Behavioral NBA Score
+  app.get("/api/clients/:clientId/behavioral-score", async (req, res) => {
+    try {
+      const clientId = parseInt(req.params.clientId);
+      const client = await storage.getClient(clientId);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+
+      const events = await storage.getClientEventsByClientId(clientId);
+      const actions = await storage.getActionsByClientId(clientId);
+
+      const result = await calculateBehavioralNBAScore(client, events, actions);
+      res.json(result);
+    } catch (error) {
+      console.error("Error calculating behavioral score:", error);
+      res.status(500).json({ error: "Failed to calculate behavioral score" });
     }
   });
 

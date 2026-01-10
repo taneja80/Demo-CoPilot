@@ -16,6 +16,8 @@ import { ClientTimeline } from '@/components/ClientTimeline';
 import { TaskManager } from '@/components/TaskManager';
 import { MeetingBriefingPacket } from '@/components/MeetingBriefingPacket';
 import { PersonalizedEmailComposer } from '@/components/PersonalizedEmailComposer';
+import { AIBriefPanel } from '@/components/AIBriefPanel';
+import { Brain } from 'lucide-react';
 
 export default function PreMeeting() {
   const [roleplayMode, setRoleplayMode] = useState(false);
@@ -76,10 +78,14 @@ export default function PreMeeting() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 mb-6">
+        <TabsList className="grid w-full grid-cols-5 mb-6">
           <TabsTrigger value="briefing" className="gap-2">
             <Sparkles className="h-4 w-4" />
             Quick Briefing
+          </TabsTrigger>
+          <TabsTrigger value="ai-brief" className="gap-2">
+            <Brain className="h-4 w-4" />
+            AI Brief
           </TabsTrigger>
           <TabsTrigger value="packet" className="gap-2">
             <FileText className="h-4 w-4" />
@@ -245,6 +251,10 @@ export default function PreMeeting() {
             </div>
           </div>
         )}
+        </TabsContent>
+
+        <TabsContent value="ai-brief">
+          <AIBriefPanel clientId={clientId} />
         </TabsContent>
 
         <TabsContent value="packet">

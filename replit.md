@@ -61,6 +61,22 @@ The Client Briefing page (`/meeting`) includes comprehensive productivity tools:
 **Schema Entities for Productivity**:
 - `clientEvents`: Tracks all client interactions with event type, title, description, and flexible metadata JSON field
 - `tasks`: Post-meeting follow-ups with priority (urgent/high/medium/low), due dates, reminders, and completion status
+- `complianceLogs`: Audit trail for regulatory compliance (action type, disclosures, regulatory references, session tracking)
+- `meetingNotes`: Detailed meeting documentation with client sentiment, key topics, decisions made
+- `meetingActionLinks`: Junction table connecting meeting notes to tasks and actions
+
+### AI/ML Features
+The platform includes AI-powered capabilities via Replit AI Integrations (OpenAI):
+- **AI Pre-Meeting Briefs** (`/api/clients/:id/ai-brief`): Generates comprehensive briefings with executive summary, client sentiment, talking points, opportunities, and suggested openers
+- **Dynamic Script Generator** (`/api/clients/:id/generate-script`): Creates personalized conversation scripts with configurable topic and tone (formal/casual/empathetic), includes required compliance disclosures
+- **Fund Explainability** (`/api/holdings/:id/explain`): Explains why specific funds are suitable for a client based on their risk profile, goals, and time horizon
+- **Behavioral NBA Scoring** (`/api/clients/:id/behavioral-score`): Calculates priority scores based on behavioral signals (contact recency, cancelled meetings, action backlog, AUM value)
+
+### Compliance Features
+- Automatic audit logging of all AI-generated content
+- Disclosure tracking for regulatory compliance
+- Session-based action grouping for audit trails
+- Risk level categorization (low/medium/high)
 
 ## External Dependencies
 
