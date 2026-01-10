@@ -49,7 +49,18 @@ The application supports multiple Asian markets with full localization:
 2. **Portfolio Builder** (`/builder`): MAST model-based portfolio construction with goal alignment
 3. **Financial Plan** (`/plan`): Goals tracking, retirement lab, PERA manager, risk profiling
 4. **NBA** (`/nba`): Next-best-action queue with prioritized client opportunities
-5. **Pre-Meeting** (`/meeting`): Client briefing and pitch preparation
+5. **Pre-Meeting** (`/meeting`): Client briefing and pitch preparation with FA productivity tools
+
+### FA Productivity Features
+The Client Briefing page (`/meeting`) includes comprehensive productivity tools:
+- **Quick Briefing**: Executive summary with portfolio changes, missed opportunities, and life signals
+- **Briefing Packet**: Detailed client overview with portfolio summary, goal progress, key insights, and talking points
+- **Timeline & Tasks**: Unified client journey across all touchpoints (meetings, calls, emails, portfolio changes, documents) and post-meeting follow-up task management
+- **Email Composer**: Personalized email templates (meeting follow-up, portfolio update, goal progress, action reminder, quarterly review) with dynamic client data integration
+
+**Schema Entities for Productivity**:
+- `clientEvents`: Tracks all client interactions with event type, title, description, and flexible metadata JSON field
+- `tasks`: Post-meeting follow-ups with priority (urgent/high/medium/low), due dates, reminders, and completion status
 
 ## External Dependencies
 
