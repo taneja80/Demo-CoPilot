@@ -87,6 +87,7 @@ export interface IStorage {
   getClientEvent(id: number): Promise<ClientEvent | undefined>;
   createClientEvent(event: InsertClientEvent): Promise<ClientEvent>;
   updateClientEvent(id: number, event: Partial<InsertClientEvent>): Promise<ClientEvent | undefined>;
+  deleteClientEvent(id: number): Promise<boolean>;
 
   // Tasks (Follow-ups)
   getTasksByClientId(clientId: number): Promise<Task[]>;
@@ -94,6 +95,7 @@ export interface IStorage {
   getTask(id: number): Promise<Task | undefined>;
   createTask(task: InsertTask): Promise<Task>;
   updateTask(id: number, task: Partial<InsertTask>): Promise<Task | undefined>;
+  deleteTask(id: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -1289,6 +1291,14 @@ export class MemStorage implements IStorage {
     const updated = { ...existing, ...task };
     this.tasks.set(id, updated);
     return updated;
+  }
+
+  async deleteTask(id: number): Promise<boolean> {
+    return this.tasks.delete(id);
+  }
+
+  async deleteClientEvent(id: number): Promise<boolean> {
+    return this.clientEvents.delete(id);
   }
 }
 

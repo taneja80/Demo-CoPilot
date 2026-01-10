@@ -7,14 +7,21 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Download, Mail, Presentation, FileText, Sparkles, MessageSquare, Mic, PlayCircle, History, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Download, Mail, Presentation, FileText, Sparkles, MessageSquare, Mic, PlayCircle, History, ArrowUpRight, ArrowDownRight, Clock, CheckSquare } from 'lucide-react';
 import { Transaction } from '@shared/schema';
 import { useToast } from '@/hooks/use-toast';
 import { useMarket } from '@/contexts/MarketContext';
+import { ClientTimeline } from '@/components/ClientTimeline';
+import { TaskManager } from '@/components/TaskManager';
+import { MeetingBriefingPacket } from '@/components/MeetingBriefingPacket';
+import { PersonalizedEmailComposer } from '@/components/PersonalizedEmailComposer';
 
 export default function PreMeeting() {
   const [roleplayMode, setRoleplayMode] = useState(false);
+  const [activeTab, setActiveTab] = useState("briefing");
   const { formatCurrency } = useMarket();
+  const clientId = 1;
 
   const { data: transactions } = useQuery<Transaction[]>({
     queryKey: ['/api/transactions/client/1'],
@@ -68,31 +75,52 @@ export default function PreMeeting() {
         </div>
       </div>
 
-      {roleplayMode ? (
-        <div className="grid grid-cols-2 gap-8 h-[calc(100vh-12rem)] animate-in zoom-in-95 duration-300">
-          <Card className="bg-sidebar text-sidebar-foreground border-none flex flex-col justify-center items-center text-center p-12 space-y-6">
-            <div className="size-24 rounded-full bg-sidebar-primary/20 flex items-center justify-center animate-pulse">
-              <Mic className="size-10 text-sidebar-primary" />
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-4 mb-6">
+          <TabsTrigger value="briefing" className="gap-2">
+            <Sparkles className="h-4 w-4" />
+            Quick Briefing
+          </TabsTrigger>
+          <TabsTrigger value="packet" className="gap-2">
+            <FileText className="h-4 w-4" />
+            Briefing Packet
+          </TabsTrigger>
+          <TabsTrigger value="timeline" className="gap-2">
+            <Clock className="h-4 w-4" />
+            Timeline & Tasks
+          </TabsTrigger>
+          <TabsTrigger value="email" className="gap-2">
+            <Mail className="h-4 w-4" />
+            Email Composer
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="briefing">
+          {roleplayMode ? (
+            <div className="grid grid-cols-2 gap-8 h-[calc(100vh-16rem)] animate-in zoom-in-95 duration-300">
+              <Card className="bg-sidebar text-sidebar-foreground border-none flex flex-col justify-center items-center text-center p-12 space-y-6">
+                <div className="size-24 rounded-full bg-sidebar-primary/20 flex items-center justify-center animate-pulse">
+                  <Mic className="size-10 text-sidebar-primary" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-serif font-bold mb-2">Listening...</h2>
+                  <p className="text-sidebar-foreground/60 max-w-md mx-auto">Read the script aloud. AI will critique your tone, pace, and coverage of key compliance points.</p>
+                </div>
+                <Button size="lg" className="bg-red-500 hover:bg-red-600 text-white rounded-full h-16 w-16 p-0">
+                  <div className="size-6 bg-white rounded-sm" />
+                </Button>
+              </Card>
+              <Card className="flex flex-col">
+                <CardHeader>
+                  <CardTitle>AI Feedback</CardTitle>
+                </CardHeader>
+                <CardContent className="flex-1 bg-muted/30 rounded-lg m-6 mt-0 p-6 flex flex-col justify-center items-center text-muted-foreground border-2 border-dashed border-muted">
+                  <span className="text-sm">Feedback will appear here after you finish recording.</span>
+                </CardContent>
+              </Card>
             </div>
-            <div>
-              <h2 className="text-2xl font-serif font-bold mb-2">Listening...</h2>
-              <p className="text-sidebar-foreground/60 max-w-md mx-auto">Read the script aloud. AI will critique your tone, pace, and coverage of key compliance points.</p>
-            </div>
-            <Button size="lg" className="bg-red-500 hover:bg-red-600 text-white rounded-full h-16 w-16 p-0">
-              <div className="size-6 bg-white rounded-sm" />
-            </Button>
-          </Card>
-          <Card className="flex flex-col">
-            <CardHeader>
-              <CardTitle>AI Feedback</CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1 bg-muted/30 rounded-lg m-6 mt-0 p-6 flex flex-col justify-center items-center text-muted-foreground border-2 border-dashed border-muted">
-              <span className="text-sm">Feedback will appear here after you finish recording.</span>
-            </CardContent>
-          </Card>
-        </div>
-      ) : (
-        <div className="grid grid-cols-12 gap-8">
+          ) : (
+            <div className="grid grid-cols-12 gap-8">
 
           {/* Left: Auto-generated Briefing */}
           <div className="col-span-7 space-y-6">
@@ -214,10 +242,38 @@ export default function PreMeeting() {
                 </div>
               </div>
             </Card>
+            </div>
           </div>
+        )}
+        </TabsContent>
 
-        </div>
-      )}
+        <TabsContent value="packet">
+          <MeetingBriefingPacket 
+            clientId={clientId}
+            onPrint={() => window.print()}
+            onExportPDF={() => toast({ title: "Exporting PDF", description: "Generating briefing packet..." })}
+          />
+        </TabsContent>
+
+        <TabsContent value="timeline">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <ClientTimeline clientId={clientId} />
+            <TaskManager clientId={clientId} />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="email">
+          <PersonalizedEmailComposer 
+            clientId={clientId}
+            onSend={(email) => {
+              toast({ 
+                title: "Email Ready", 
+                description: `Draft prepared for ${email.to}` 
+              });
+            }}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

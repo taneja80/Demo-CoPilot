@@ -214,5 +214,19 @@ export const api = {
     });
     if (!res.ok) throw new Error("Failed to update task");
     return res.json();
+  },
+
+  deleteTask: async (id: number): Promise<void> => {
+    const res = await fetch(`${API_BASE}/tasks/${id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Failed to delete task");
+  },
+
+  deleteClientEvent: async (id: number): Promise<void> => {
+    const res = await fetch(`${API_BASE}/events/${id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) throw new Error("Failed to delete client event");
   }
 };
