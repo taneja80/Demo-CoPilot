@@ -128,16 +128,37 @@ The application uses 15 core tables:
 - **Compliance**: complianceLogs
 
 ### API Endpoints Summary
-- **Clients**: `/api/clients`, `/api/clients/:id`
-- **Portfolios**: `/api/portfolios/client/:clientId`
-- **Holdings**: `/api/holdings/portfolio/:portfolioId`, `/api/holdings/:id/explain`
-- **Actions**: `/api/actions`, `/api/actions/:id`
-- **Goals**: `/api/goals/client/:clientId`
-- **Events**: `/api/events/client/:clientId`
-- **Tasks**: `/api/tasks/client/:clientId`, `/api/tasks/pending`
-- **AI Features**: `/api/clients/:id/ai-brief`, `/api/clients/:id/generate-script`, `/api/clients/:id/behavioral-score`
-- **Compliance**: `/api/compliance-logs`, `/api/clients/:id/compliance-logs`
-- **Meeting Notes**: `/api/meeting-notes`, `/api/clients/:id/meeting-notes`
+See `API_REFERENCE.md` for complete documentation. Key endpoints:
+
+**Core Data**
+- Clients: `GET/POST /api/clients`, `GET/PATCH /api/clients/:id`
+- Portfolios: `GET /api/portfolios/client/:clientId`, `POST /api/portfolios`
+- Holdings: `GET /api/holdings/portfolio/:portfolioId`, `POST /api/holdings`
+- Insights: `GET /api/insights/client/:clientId`, `POST /api/insights`
+- Actions: `GET /api/actions`, `GET /api/actions/client/:clientId`, `POST/PATCH /api/actions`
+- Transactions: `GET /api/transactions/client/:clientId`
+- Goals: `GET /api/goals/client/:clientId`, `GET /api/goals/:id/analysis`, `POST /api/goals`
+
+**Philippines-Specific**
+- Pension: `GET /api/pension/client/:clientId`, `POST /api/pension`
+- PERA: `GET /api/pera/client/:clientId`, `POST /api/pera`
+- Risk Profiles: `GET /api/risk-profiles/client/:clientId`, `POST /api/risk-profiles`
+- MAST Models: `GET /api/mast-models`, `GET /api/mast-models/:id`
+
+**Productivity**
+- Events: `GET/POST /api/events/client/:clientId`, `PATCH/DELETE /api/events/:id`
+- Tasks: `GET /api/tasks/client/:clientId`, `GET /api/tasks/pending`, `POST/PATCH/DELETE /api/tasks`
+- Meeting Notes: `GET /api/clients/:clientId/meeting-notes`, `POST/PATCH /api/meeting-notes`
+- Meeting Links: `POST /api/meeting-action-links`
+
+**AI Features**
+- AI Brief: `GET /api/clients/:clientId/ai-brief`
+- Script Generator: `POST /api/clients/:clientId/generate-script`
+- Behavioral Score: `GET /api/clients/:clientId/behavioral-score`
+- Fund Explainability: `GET /api/holdings/:holdingId/explain`
+
+**Compliance**
+- Logs: `GET /api/clients/:clientId/compliance-logs`, `GET /api/compliance-logs/session/:sessionId`, `POST /api/compliance-logs`
 
 ### Running the Application
 ```bash

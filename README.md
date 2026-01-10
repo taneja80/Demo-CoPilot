@@ -10,6 +10,7 @@ This repository contains the source code for the **Mockup / Logic Prototype**.
 - **[Deployment Guide](DEPLOYMENT.md)**: Technical details on environment setup, build processes, and deployment options.
 - **[Production Handoff](PRODUCTION_HANDOFF.md)**: **CRITICAL** guide for developers converting this prototype into the production application.
 - **[AI Strategy](AI_DEVELOPMENT_STRATEGY.md)**: Best practices for RAG, Prompt Engineering, and Azure OpenAI development.
+- **[API Reference](API_REFERENCE.md)**: Complete REST API documentation with all endpoints.
 
 ## 🌟 Key Features
 
