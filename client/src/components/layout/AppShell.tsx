@@ -2,11 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'wouter';
 import {
+  Activity, // Added
   LayoutDashboard,
   PieChart,
   Calendar,
   ListTodo,
   Search,
+  Users, // Added
   Bell,
   TrendingUp,
   AlertCircle,
@@ -43,6 +45,17 @@ import { PresentationProvider, usePresentation } from '@/context/PresentationCon
 import { useMarket } from '@/contexts/MarketContext';
 import { MarketSelector } from '../MarketSelector';
 
+// Helper to format currency
+const formatCurrency = (value: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+    notation: "compact",
+    compactDisplay: "short"
+  }).format(value);
+};
+
 interface AppShellProps {
   children: React.ReactNode;
 }
@@ -66,11 +79,13 @@ function AppShellContent({ children }: AppShellProps) {
   const clientIdParam = searchParams.get('clientId');
 
   const navigation = [
-    { name: 'Financial Plan', icon: PiggyBank, href: '/plan' },
-    { name: 'Portfolio Builder', icon: PieChart, href: '/builder' },
-    { name: 'Health Check', icon: LayoutDashboard, href: '/' },
-    { name: 'Client Briefing', icon: Calendar, href: '/meeting' },
-    { name: 'Next Best Action', icon: ListTodo, href: '/nba' },
+    { label: 'Cockpit', icon: LayoutDashboard, href: '/' },
+    // { label: 'Clients', icon: Users, href: '/clients', active: true }, // Merged into Cockpit
+    { label: 'Opportunities', icon: Sparkles, href: '/nba' },
+    { label: 'Financial Plan', icon: Target, href: '/plan' },
+    { label: 'Portfolio Builder', icon: PieChart, href: '/builder' },
+    { label: 'Health Check', icon: Activity, href: '/health' },
+    { label: 'Client Briefing', icon: BookOpen, href: '/meeting' },
   ];
 
   const { data: clients } = useQuery({
@@ -127,6 +142,33 @@ function AppShellContent({ children }: AppShellProps) {
     enabled: !!portfolio,
   });
 
+  const { data: actions } = useQuery({
+    queryKey: ['actions', activeClient?.id],
+    queryFn: () => api.getActionsByClientId(activeClient!.id),
+    enabled: !!activeClient,
+  });
+
+  const { data: goals } = useQuery({
+    queryKey: ['goals', activeClient?.id],
+    queryFn: () => api.getGoalsByClientId(activeClient!.id),
+    enabled: !!activeClient,
+  });
+
+  // Find priority goal (Retirement) for Plan Pulse
+  const retirementGoal = goals?.find(g => g.type === 'retirement' || g.name.toLowerCase().includes('retirement')) || goals?.[0];
+
+  const { data: goalAnalysis } = useQuery({
+    queryKey: ['goalAnalysis', retirementGoal?.id],
+    queryFn: () => api.getGoalAnalysis(retirementGoal!.id),
+    enabled: !!retirementGoal,
+  });
+
+  const { data: behavioralData } = useQuery({
+    queryKey: ['behavioral', activeClient?.id],
+    queryFn: () => api.getBehavioralScore(activeClient!.id),
+    enabled: !!activeClient
+  });
+
   const clientContext = activeClient ? {
     name: activeClient.name,
     age: activeClient.age,
@@ -135,7 +177,7 @@ function AppShellContent({ children }: AppShellProps) {
     horizon: activeClient.timeHorizon,
     holdings: holdings?.map(h => ({ name: h.name, pct: Number(h.percentage) })) || [],
     lastInteraction: activeClient.lastInteraction || 'No recent interaction',
-    openActions: activeClient.openActions || 0,
+    openActions: actions?.filter(a => a.status === 'pending').length || 0,
     initials: activeClient.initials || 'CX',
     riskScore: activeClient.riskScore,
   } : null;
@@ -157,20 +199,42 @@ function AppShellContent({ children }: AppShellProps) {
                 Retirement Gap
               </h3>
               <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3 space-y-3">
-                <div className="flex justify-between items-baseline">
-                  <span className="text-sm font-medium text-slate-600">Projected Corpus</span>
-                  <span className="text-lg font-bold text-slate-900">$2.4M</span>
-                </div>
-                <div className="flex justify-between items-baseline">
-                  <span className="text-sm font-medium text-slate-600">Required</span>
-                  <span className="text-lg font-bold text-slate-900">$3.0M</span>
-                </div>
-                <div className="pt-2 border-t border-blue-200">
-                  <div className="flex gap-2 items-start text-xs text-blue-800">
-                    <AlertCircle className="size-3 mt-0.5 shrink-0" />
-                    Client is behind schedule. Suggest increasing monthly contribution by $1,200.
+                {goalAnalysis ? (
+                  <>
+                    <div className="flex justify-between items-baseline">
+                      <span className="text-sm font-medium text-slate-600">Projected Corpus</span>
+                      <span className={`text - lg font - bold ${goalAnalysis.analysis.isOnTrack ? 'text-green-700' : 'text-slate-900'} `}>
+                        {formatCurrency(goalAnalysis.analysis.projectedValueAtTerm)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-baseline">
+                      <span className="text-sm font-medium text-slate-600">Target</span>
+                      <span className="text-lg font-bold text-slate-900">
+                        {formatCurrency(Number(goalAnalysis.goal.targetAmount))}
+                      </span>
+                    </div>
+                    {!goalAnalysis.analysis.isOnTrack && (
+                      <div className="pt-2 border-t border-blue-200">
+                        <div className="flex gap-2 items-start text-xs text-blue-800">
+                          <AlertCircle className="size-3 mt-0.5 shrink-0" />
+                          Client is behind by {formatCurrency(goalAnalysis.analysis.gap)}. Suggest adding {formatCurrency(goalAnalysis.analysis.requiredMonthlyContribution)}/mo.
+                        </div>
+                      </div>
+                    )}
+                    {goalAnalysis.analysis.isOnTrack && (
+                      <div className="pt-2 border-t border-blue-200">
+                        <div className="flex gap-2 items-start text-xs text-green-800">
+                          <Check className="size-3 mt-0.5 shrink-0" />
+                          Client is on track to meet this goal.
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-sm text-slate-500 italic text-center py-2">
+                    Select a goal to analyze impact.
                   </div>
-                </div>
+                )}
               </div>
             </div>
             <Separator />
@@ -210,18 +274,36 @@ function AppShellContent({ children }: AppShellProps) {
                 Risk Alignment
               </h3>
               {/* Mock Analysis */}
+              {/* Dynamic Risk Analysis */}
               <div className="bg-orange-50/50 border border-orange-100 rounded-lg p-3 space-y-3">
                 <div className="flex justify-between items-center text-sm border-b border-orange-200 pb-2">
                   <span className="text-slate-600">Client Tolerance</span>
                   <Badge variant="outline" className="bg-white">{clientContext.riskScore}/5</Badge>
                 </div>
-                <div className="flex justify-between items-center text-sm pb-1">
-                  <span className="text-slate-600">Current Draft</span>
-                  <Badge className="bg-orange-100 text-orange-800 border-orange-200 hover:bg-orange-200">{Math.min(5, clientContext.riskScore + 1)}/5</Badge>
-                </div>
-                <p className="text-xs text-orange-800 leading-snug">
-                  Portfolio is slightly aggressive (+1). Consider aligning closer to {clientContext.riskScore}.
-                </p>
+                {/* Proxy Portfolio Risk: If no explicit score, map Volatility (0.15 = 15%) ~ Risk 4 */}
+                {(() => {
+                  const volatility = Number(portfolio?.volatility || 0.10);
+                  const startRisk = Math.min(5, Math.ceil(volatility * 25)); // Mock calc
+                  const riskDiff = startRisk - clientContext.riskScore;
+                  const isAligned = Math.abs(riskDiff) <= 0.5;
+
+                  return (
+                    <>
+                      <div className="flex justify-between items-center text-sm pb-1">
+                        <span className="text-slate-600">Current Portfolio</span>
+                        <Badge className={`bg-orange-100 text-orange-800 border-orange-200 hover:bg-orange-200 ${!isAligned ? 'animate-pulse' : ''}`}>
+                          {startRisk}/5
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-orange-800 leading-snug">
+                        {isAligned
+                          ? "Portfolio risk is aligned with client profile."
+                          : `Portfolio is ${riskDiff > 0 ? 'more aggressive' : 'more conservative'} than target. Consider ${riskDiff > 0 ? 'de-risking' : 'increasing equity'}.`
+                        }
+                      </p>
+                    </>
+                  );
+                })()}
               </div>
             </div>
             <Separator />
@@ -252,18 +334,29 @@ function AppShellContent({ children }: AppShellProps) {
                 Key Discussion Points
               </h3>
               <div className="bg-indigo-50/50 border border-indigo-100 rounded-lg p-3 space-y-2">
-                <div className="flex gap-2 items-start text-sm">
-                  <div className="min-w-4 font-bold text-indigo-400">1.</div>
-                  <p className="text-slate-700">Review recent market volatility impact (-2.1%).</p>
-                </div>
-                <div className="flex gap-2 items-start text-sm">
-                  <div className="min-w-4 font-bold text-indigo-400">2.</div>
-                  <p className="text-slate-700">Discuss "Retirement Goal" gap closing strategy.</p>
-                </div>
-                <div className="flex gap-2 items-start text-sm">
-                  <div className="min-w-4 font-bold text-indigo-400">3.</div>
-                  <p className="text-slate-700">Sign off on pending suitability review.</p>
-                </div>
+                {(actions && actions.length > 0) ? actions.slice(0, 3).map((action, idx) => (
+                  <div key={action.id} className="flex gap-2 items-start text-sm">
+                    <div className="min-w-4 font-bold text-indigo-400">{idx + 1}.</div>
+                    <p className="text-slate-700">{action.action}</p>
+                  </div>
+                )) : (
+                  <div className="flex gap-2 items-start text-sm">
+                    <span className="text-slate-500 italic">No urgent agenda items found.</span>
+                  </div>
+                )}
+                {/* Fallback Static Items if no Actions */}
+                {(!actions || actions.length === 0) && (
+                  <>
+                    <div className="flex gap-2 items-start text-sm">
+                      <div className="min-w-4 font-bold text-indigo-400">1.</div>
+                      <p className="text-slate-700">Review portfolio performance ({portfolio?.ytdReturn || 0}% YTD).</p>
+                    </div>
+                    <div className="flex gap-2 items-start text-sm">
+                      <div className="min-w-4 font-bold text-indigo-400">2.</div>
+                      <p className="text-slate-700">Discuss general financial health and updates.</p>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
             <Separator />
@@ -300,13 +393,13 @@ function AppShellContent({ children }: AppShellProps) {
               <div className="flex gap-2 items-start text-sm">
                 <div className="min-w-1 w-1 h-1 rounded-full bg-purple-500 mt-2"></div>
                 <p className="text-slate-700 leading-snug">
-                  <span className="font-semibold text-purple-900">Retention Risk:</span> Last interaction was {clientContext.lastInteraction}. Schedule a check-in.
+                  <span className="font-semibold text-purple-900">Retention Risk:</span> {behavioralData?.score ? (behavioralData.score > 70 ? 'High' : behavioralData.score > 40 ? 'Medium' : 'Low') : 'Calculating...'}
                 </p>
               </div>
               <div className="flex gap-2 items-start text-sm">
                 <div className="min-w-1 w-1 h-1 rounded-full bg-purple-500 mt-2"></div>
                 <p className="text-slate-700 leading-snug">
-                  <span className="font-semibold text-purple-900">Market Update:</span> {clientContext.holdings[0]?.name || 'Top holding'} is up 2.4% this week. Good opening topic.
+                  <span className="font-semibold text-purple-900">Market Update:</span> {clientContext.holdings?.[0]?.name ? `${clientContext.holdings[0].name} is your top mover.` : 'Markets are volatile.'}
                 </p>
               </div>
               {clientContext.openActions > 0 && (
@@ -325,7 +418,7 @@ function AppShellContent({ children }: AppShellProps) {
           <div>
             <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Quick Actions</h3>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" className="h-20 flex flex-col items-center justify-center gap-2 hover:bg-slate-50 hover:border-sidebar-primary/50 transition-all border-dashed" onClick={() => window.location.href = `mailto:client@example.com`}>
+              <Button variant="outline" className="h-20 flex flex-col items-center justify-center gap-2 hover:bg-slate-50 hover:border-sidebar-primary/50 transition-all border-dashed" onClick={() => window.location.href = `mailto:client @example.com`}>
                 <Mail className="size-5 text-slate-500" />
                 <span className="text-xs font-medium">Draft Email</span>
               </Button>
@@ -335,7 +428,7 @@ function AppShellContent({ children }: AppShellProps) {
                   <span className="text-xs font-medium">Rebalance</span>
                 </Button>
               </Link>
-              <Link href="/meeting">
+              <Link href={`/meeting`}>
                 <Button variant="outline" className="h-20 w-full flex flex-col items-center justify-center gap-2 hover:bg-slate-50 hover:border-sidebar-primary/50 transition-all border-dashed">
                   <Calendar className="size-5 text-slate-500" />
                   <span className="text-xs font-medium">Schedule</span>
@@ -345,8 +438,8 @@ function AppShellContent({ children }: AppShellProps) {
                 <Phone className="size-5 text-slate-500" />
                 <span className="text-xs font-medium">Log Call</span>
               </Button>
-            </div>
-          </div>
+            </div >
+          </div >
 
           <Separator />
 
@@ -419,19 +512,18 @@ function AppShellContent({ children }: AppShellProps) {
             {navigation.map((item) => {
               const isActive = location === item.href;
               return (
-                <Link key={item.name} href={`${item.href}${window.location.search}`}>
-                  <div
-                    className={`
-                    flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium cursor-pointer transition-colors
-                    ${isActive
-                        ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
-                        : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
-                      }
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className={`
+                    flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors
+                    ${location === item.href
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'}
                   `}
-                  >
-                    <item.icon className={`size-4 ${isActive ? 'text-sidebar-primary' : ''}`} />
-                    {item.name}
-                  </div>
+                >
+                  <item.icon className="h-4 w-4" />
+                  {item.label}
                 </Link>
               );
             })}
@@ -584,7 +676,7 @@ function AppShellContent({ children }: AppShellProps) {
             )}
 
             <MarketSelector />
-            
+
             <Button variant="ghost" size="icon" className="relative text-muted-foreground hover:text-primary">
               <Bell className="size-5" />
               <span className="absolute top-2 right-2 size-2 bg-destructive rounded-full border-2 border-card" />
@@ -600,7 +692,7 @@ function AppShellContent({ children }: AppShellProps) {
 
       {/* Persistent Right Panel (Client Context) - Hidden on Mobile */}
       {/* Conditionally render: Hide if in 'New Client' mode */}
-      {!isPresentationMode && clientContext && mode !== 'new' && sidebarConfig && (
+      {!isPresentationMode && clientContext && mode !== 'new' && sidebarConfig && location !== '/' && (
         <aside className="hidden md:flex w-80 flex-shrink-0 border-l border-border bg-card flex-col overflow-y-auto animate-in slide-in-from-right-10 duration-300">
           <div className="p-6 border-b border-border">
             <div className="flex items-start justify-between mb-4">
@@ -612,7 +704,7 @@ function AppShellContent({ children }: AppShellProps) {
               </Badge>
             </div>
             <h2 className="text-xl font-serif font-bold text-primary">{clientContext.name}</h2>
-            <div className="text-sm text-muted-foreground mt-1">ID: #8829-XJ • {clientContext.age} years old</div>
+            <div className="text-sm text-muted-foreground mt-1">ID: #{clientContext.initials}-{clientContext.age} • {clientContext.age} years old</div>
 
             <div className="mt-6 grid grid-cols-2 gap-4">
               <div>

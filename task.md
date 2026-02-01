@@ -1,0 +1,26 @@
+# Advisor Command Center Implementation
+
+- [x] Create Implementation Plan <!-- id: 0 -->
+- [x] Refactor `AppShell` navigation logic (keep names, change default) <!-- id: 1 -->
+- [x] Create `AdvisorCockpit` component (reusing simplified `HealthCheck` + `NBA` elements) <!-- id: 2 -->
+- [x] Implement "Morning Briefing" section in `AdvisorCockpit` <!-- id: 3 -->
+- [x] Implement "Action Cards" for NBA in `AdvisorCockpit` <!-- id: 4 -->
+- [x] **Debug Blank Page**
+  - [x] Investigate `AdvisorCockpit.tsx` for runtime errors. <!-- id: 4 -->
+  - [x] Add `ErrorBoundary` to catch silent crashes. <!-- id: 5 -->
+  - [x] Restart server to clear stuck state. <!-- id: 6 -->
+- [x] **Final Polish**
+  - [x] Rename "Portfolio" -> "Portfolio Builder" & "Deep Dive" -> "Health Check". <!-- id: 7 -->
+- [x] Run production build (`npm run build`) <!-- id: 7 -->
+- [x] Start development server (`npm run dev`) <!-- id: 8 -->
+- [-] Verify Advisor Cockpit loads at `/` (Browser Tool Failed) <!-- id: 9 -->
+- [-] Verify Advisor Cockpit loads at `/` (Browser Tool Failed) <!-- id: 9 -->
+- [-] Verify Navigation links (Browser Tool Failed) <!-- id: 10 -->
+- [x] Fix blank "Clients" module (Create page + route) <!-- id: 11 -->
+- [x] Refine "Smart Linking" between Cockpit and Opportunities <!-- id: 12 -->
+- [x] Remove Right Sidebar from Cockpit module <!-- id: 13 -->
+- [x] Make Clients Directory link to Deep Dive (Dynamic Sidebar) <!-- id: 14 -->
+- [x] Fix Client Card click targets and invalid HTML nesting <!-- id: 15 -->
+- [x] Merge "Clients" module into "Advisor Cocktail" (Tier 3) <!-- id: 16 -->
+- [x] Remove "Clients" from Sidebar and Router <!-- id: 17 -->
+- [x] Enhance "Meeting Mode" (Dynamic ID + Focus View) <!-- id: 18 -->

@@ -6,6 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { MarketProvider } from "@/contexts/MarketContext";
 import NotFound from "@/pages/not-found";
 import AppShell from "@/components/layout/AppShell";
+import AdvisorCockpit from "@/pages/AdvisorCockpit";
+// import Clients from "@/pages/Clients";
 import HealthCheck from "@/pages/HealthCheck";
 import PortfolioBuilder from "@/pages/PortfolioBuilder";
 import PreMeeting from "@/pages/PreMeeting";
@@ -16,7 +18,8 @@ function Router() {
   return (
     <AppShell>
       <Switch>
-        <Route path="/" component={HealthCheck} />
+        <Route path="/" component={AdvisorCockpit} />
+        {/* Clients merged into Cockpit */}
         <Route path="/plan" component={FinancialPlan} />
         <Route path="/builder" component={PortfolioBuilder} />
         <Route path="/health" component={HealthCheck} />

@@ -43,6 +43,18 @@ Your portfolio is currently positioned with a **Authorized Drift** towards cash 
 Deploy excess cash into **Global Preferred Securities** to enhance yield without significantly increasing duration risk. This aligns with our House View on "Peaking Rates".`
   });
 
+  // Create Goal for Maria (Retirement)
+  await storage.createGoal({
+    clientId: maria.id,
+    type: "retirement",
+    name: "Retirement Fund",
+    targetAmount: "10000000.00", // 10M
+    currentAmount: "4200000.00",
+    targetDate: "2035-12-31",
+    priority: "high",
+    status: "at-risk",
+  });
+
   // Create holdings for Maria
   await storage.createHolding({
     portfolioId: mariaPortfolio.id,

@@ -25,7 +25,9 @@ const iconMap: Record<string, any> = {
 
 export default function NBA() {
   const [, setLocation] = useLocation();
-  const [filter, setFilter] = useState<'all' | 'critical' | 'opportunity'>('all');
+  const searchParams = new URLSearchParams(window.location.search);
+  const filterParam = searchParams.get('filter');
+  const [filter, setFilter] = useState<'all' | 'critical' | 'opportunity'>((filterParam as any) || 'all');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const { toast } = useToast();
 
@@ -127,14 +129,24 @@ export default function NBA() {
           <h1 className="text-3xl font-serif font-bold text-primary">Next Best Action</h1>
           <p className="text-muted-foreground mt-1">AI-driven recommendations prioritized by impact.</p>
         </div>
-
-        <Tabs value={filter} onValueChange={(v) => setFilter(v as any)} className="w-[400px]">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="all">All ({processedActions.length})</TabsTrigger>
-            <TabsTrigger value="critical">Critical</TabsTrigger>
-            <TabsTrigger value="opportunity">Growth</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div className="flex justify-between items-center mb-6">
+          <Tabs
+            defaultValue={filter}
+            className="w-[400px]"
+            onValueChange={(val) => {
+              setFilter(val as any);
+              const newParams = new URLSearchParams(window.location.search);
+              newParams.set('filter', val);
+              setLocation(`/nba?${newParams.toString()}`);
+            }}
+          >
+            <TabsList>
+              <TabsTrigger value="all">All Actions</TabsTrigger>
+              <TabsTrigger value="critical" className="data-[state=active]:bg-red-100 data-[state=active]:text-red-900">Critical</TabsTrigger>
+              <TabsTrigger value="opportunity" className="data-[state=active]:bg-blue-100 data-[state=active]:text-blue-900">Opportunities</TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
       </div>
 
       {/* Main Content */}
